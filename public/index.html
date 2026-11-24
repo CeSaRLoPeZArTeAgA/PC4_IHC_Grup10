@@ -15,6 +15,46 @@
 <div id="p4" class="step" hidden><h2>Revisión y resumen</h2><p>Revisa únicamente los datos que confirmaste. La IA no emite un diagnóstico.</p><dl id="review"></dl><button id="summarize" class="primary">Confirmar y generar resumen</button><div id="result" hidden><h3>Resumen del relato</h3><p id="summaryText"></p><p class="note">Prioridad: pendiente de revisión profesional. No existe clasificación clínica validada.</p><p id="summaryMode"></p><div class="actions"><button id="edit">← Corregir entrevista</button><button id="send" class="primary">Enviar caso simulado →</button></div></div></div>
 <div id="p5" class="step" hidden><h2>Caso de pre-triaje enviado</h2><p id="delivery"></p><p><strong>Código de caso compartido en este servidor local:</strong></p><p class="confirm" id="code"></p><p class="helper">Este caso ficticio puede consultarse desde la bandeja del personal de salud, en el mismo servidor local.</p><button id="refresh">Actualizar estado de caso</button><p id="receipt" aria-live="polite"></p><div id="doctorResponse"></div><button id="restart">Nueva sesión</button></div>
 </section>
-<section id="doctor" class="panel" hidden><span class="eyebrow">PERSONAL DE SALUD · ACCESO AUTENTICADO EN DEMO</span><h1>Bandeja de casos simulados</h1><p>Demostración de dos roles mediante un servidor local compartido: el paciente envía un caso que se almacena en la base de datos y el personal de salud lo consulta y responde. No hay videollamada ni chat en tiempo real. La autenticación es solo académica, no clínica.</p><div class="rooms-panel"><div class="rooms-header"><h2>Casos registrados</h2><button type="button" id="refreshRooms" class="btn-sm">🔄 Actualizar casos</button></div><p class="helper">Selecciona un caso para consultar el resumen sin copiar su código:</p><div id="roomList" class="room-grid" role="list" aria-label="Lista de casos ficticios"></div></div><div class="manual-lookup"><label>O consultar un caso mediante su código<input id="lookupCode" placeholder="Ejemplo: SALA-1DCB86669188 o código"></label><button id="lookup" class="primary">Consultar caso</button></div><p id="doctorErr" aria-live="polite"></p><div id="caseView" hidden><h2 id="caseTitle">Caso de demostración</h2><h3 class="case-summary-heading">Resumen del triaje</h3><dl id="caseDetails" aria-label="Resumen del triaje con DNI, nombre y síntomas"></dl><label>Respuesta profesional simulada<textarea id="message" rows="3" placeholder="Redacta una respuesta de demostración, sin instrucciones médicas reales"></textarea></label><button id="reply">Enviar respuesta</button><p id="replyState" role="status" aria-live="polite"></p><section id="replyHistorySection" class="reply-history" hidden aria-label="Historial de respuestas"><h3>Historial de respuestas registradas</h3><ol id="replyHistory"></ol></section></div></section>
+<section id="doctor" class="panel" hidden>
+  <span class="eyebrow">PERSONAL DE SALUD</span>
+  <h1>Bandeja de casos</h1>
+  <div id="doctorBoard">
+    <div class="doctor-board-actions" role="group" aria-label="Navegación de la bandeja médica">
+      <button id="doctorBoardBack" type="button" class="doctor-board-back">← Regresar</button>
+    </div>
+    <div class="doctor-board-toolbar">
+      <p class="doctor-board-subtitle">Selecciona un triaje para revisar sus datos y la respuesta correspondiente.</p>
+
+      <button type="button" id="refreshRooms" hidden aria-hidden="true" tabindex="-1" style="display:none!important">Actualizar casos</button>
+    </div>
+    <section class="doctor-bucket doctor-bucket-attended" aria-labelledby="doctorAttendedHeading">
+      <div class="doctor-bucket-head"><div><span class="doctor-bucket-kicker">HISTORIAL</span><h2 id="doctorAttendedHeading">Casos atendidos</h2></div><output id="doctorAttendedCount" class="doctor-count" aria-label="Cantidad de casos atendidos">0</output></div>
+      <div id="answeredRoomList" class="room-grid" role="list" aria-label="Casos con respuesta"></div>
+    </section>
+    <section class="doctor-bucket doctor-bucket-pending" aria-labelledby="doctorPendingHeading">
+      <div class="doctor-bucket-head"><div><span class="doctor-bucket-kicker">POR REVISAR</span><h2 id="doctorPendingHeading">Casos pendientes de respuesta</h2></div><output id="doctorPendingCount" class="doctor-count" aria-label="Cantidad de casos pendientes">0</output></div>
+      <div id="roomList" class="room-grid" role="list" aria-label="Casos pendientes de respuesta"></div>
+    </section>
+    <div class="manual-lookup" hidden aria-hidden="true"><label>Consultar un caso mediante su código<input id="lookupCode" placeholder="Código"></label><button id="lookup" type="button">Consultar caso</button></div>
+  </div>
+  <p id="doctorErr" class="doctor-feedback" role="status" aria-live="polite"></p>
+  <div id="doctorDetail" class="doctor-detail-screen" hidden>
+    <div class="doctor-detail-actions"><button type="button" id="doctorDetailBack" class="doctor-detail-back">← Regresar a la bandeja</button></div>
+    <div id="caseView" hidden>
+      <span id="doctorDetailStatus" class="doctor-detail-status"></span>
+      <h2 id="caseTitle">Detalle del triaje</h2>
+      <h3 class="case-summary-heading">Resumen del triaje</h3>
+      <dl id="caseDetails" aria-label="Resumen del triaje con DNI, nombre y síntomas"></dl>
+      <div id="doctorReplyCompose" class="doctor-compose">
+        <h3>Respuesta profesional</h3>
+        <p class="doctor-compose-help">Puedes generar un borrador con IA y revisarlo antes de enviarlo.</p>
+        <label>Respuesta del profesional<textarea id="message" rows="5" placeholder="Escribe o revisa aquí la respuesta del médico"></textarea></label>
+        <button type="button" id="reply" class="primary">Responder y guardar</button>
+      </div>
+      <p id="replyState" role="status" aria-live="polite"></p>
+      <section id="replyHistorySection" class="reply-history" hidden aria-label="Historial de respuestas"><h3>Respuesta registrada</h3><ol id="replyHistory"></ol></section>
+    </div>
+  </div>
+</section>
 <section class="references"><h2>Alternativas de diseño</h2><div class="options"><a href="/prototipos/alternativa-a.html">A · Formulario secuencial</a><a href="/prototipos/alternativa-b.html">B · Conversación</a><a href="/prototipos/alternativa-c.html">C · Multimodal integrada</a></div></section>
 </main><script type="module" src="/app.js"></script></body></html>

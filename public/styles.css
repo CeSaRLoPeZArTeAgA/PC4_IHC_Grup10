@@ -335,3 +335,119 @@ body.high #welcome .home-language-icon{background:#fffefa!important}
   #welcome .home-language-box select{font-size:1rem;min-height:44px}
 }
 /* FIN PC4: refinamiento visual del selector A/Q. */
+
+/* PC4 — bandeja profesional: casos atendidos / pendientes y pantalla de detalle. */
+#doctor{max-width:1160px;margin:20px auto;padding:32px clamp(18px,3vw,42px);}
+#doctor>.eyebrow{letter-spacing:.09em}
+#doctor h1{margin:10px 0 14px}
+.doctor-board-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 22px}
+.doctor-board-subtitle{color:#486776;line-height:1.55;margin:0;max-width:680px}
+.doctor-board-toolbar button{flex-shrink:0}
+.doctor-bucket{background:#f8fbfc;border:1px solid #ccdfe7;border-radius:16px;padding:22px;margin:20px 0 25px}
+.doctor-bucket-attended{border-top:4px solid #207455}
+.doctor-bucket-pending{border-top:4px solid #b76f17}
+.doctor-bucket-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px}
+.doctor-bucket-head h2{font-size:1.28rem;color:#133d4d;margin:4px 0 0}
+.doctor-bucket-kicker{font-size:.73rem;letter-spacing:.12em;font-weight:750;color:#567380}
+.doctor-count{min-width:42px;height:40px;display:grid;place-items:center;background:#e4eff2;color:#103e51;border-radius:10px;font-weight:800}
+.doctor-bucket-attended .doctor-count{background:#e0f2ea;color:#1c684b}
+.doctor-bucket-pending .doctor-count{background:#fff0d8;color:#985b17}
+#doctor .room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}
+.doctor-case-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;min-width:0;gap:9px;min-height:190px;background:white;border:1px solid #c0d7e0;border-radius:12px;padding:16px;cursor:pointer;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.doctor-case-card:hover,.doctor-case-card:focus-visible{border-color:#007a90;box-shadow:0 5px 17px #034c651b;transform:translateY(-2px)}
+.doctor-case-card .room-card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.doctor-case-card .room-alias{font-size:.98rem;overflow-wrap:anywhere}
+.doctor-case-card .room-badge{font-size:.72rem;max-width:133px;line-height:1.25;white-space:normal}
+.doctor-case-card .room-details{font-size:.88rem;line-height:1.45;color:#415c68;margin:0}
+.doctor-case-card .room-dni{margin:0;font-size:.85rem}
+.doctor-case-card .room-code{margin:0;font-size:.78rem;overflow-wrap:anywhere}
+.doctor-card-action{display:inline-flex;margin-top:auto;padding-top:7px;font-size:.86rem;font-weight:750;color:#086c80}
+.doctor-empty{padding:18px 12px;color:#58717b;font-size:.92rem;margin:0}
+.doctor-feedback{font-weight:650;margin:15px 0;color:#14674c}
+.doctor-detail-screen{animation:doctorShow .15s ease-out}
+@keyframes doctorShow{from{opacity:.65;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.doctor-detail-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:15px 0 24px}
+.doctor-detail-back,.doctor-detail-exit{padding:11px 17px;border:1px solid #9fc2d0;background:white;color:#09586f;border-radius:10px;font-weight:700}
+.doctor-detail-back:hover,.doctor-detail-exit:hover{background:#e7f5f7;border-color:#08758a}
+.doctor-detail-exit{border-color:#afc5cf}
+#doctorDetail #caseView{background:#fff;border:1px solid #d1e3e8;border-radius:16px;padding:clamp(18px,3vw,32px)}
+#doctorDetail #caseTitle{font-size:clamp(1.3rem,2vw,1.8rem);overflow-wrap:anywhere;line-height:1.35;color:#113f51}
+.doctor-detail-status{display:inline-block;border-radius:999px;padding:5px 13px;font-size:.78rem;font-weight:750}
+.doctor-detail-status.is-attended{color:#176c48;background:#e1f2e8}
+.doctor-detail-status.is-pending{color:#8b520d;background:#fff0d0}
+#doctorDetail #caseDetails{margin-bottom:18px}
+.doctor-compose{border-top:1px solid #d1e5e9;padding-top:20px;margin-top:20px}
+.doctor-compose h3{margin:0 0 6px;color:#113f51}
+.doctor-compose-help{margin:0 0 16px;color:#526d77}
+#doctorDetail .reply-history{border-top:1px solid #d7e4e8;padding-top:16px;margin-top:16px}
+#doctorDetail .reply-history li{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+body.high .doctor-bucket,body.high #doctorDetail #caseView,body.high .doctor-case-card{background:#171717!important;color:#fff!important;border-color:#ddd!important}
+body.high .doctor-bucket-head h2,body.high .doctor-board-subtitle,body.high .doctor-bucket-kicker,body.high .doctor-case-card .room-details,body.high .doctor-compose h3,body.high .doctor-compose-help,body.high #doctorDetail #caseTitle{color:white!important}
+body.high .doctor-detail-back,body.high .doctor-detail-exit{color:white;background:#222;border-color:#fff}
+@media(max-width:700px){#doctor{padding:19px 15px}.doctor-board-toolbar{flex-direction:column;align-items:stretch}.doctor-bucket{padding:15px}.doctor-detail-actions{flex-wrap:wrap}.doctor-detail-actions button{flex:1}.doctor-case-card{min-height:165px}}
+
+
+/* PC4: controles exclusivos del detalle médico en una misma línea y de igual tamaño. */
+/* El Regresar superior no debe mostrarse en el detalle, pero sí en las otras pantallas. */
+#globalBack[hidden]{display:none !important;}
+#doctor .doctor-detail-actions{
+ display:flex;align-items:stretch;justify-content:space-between;flex-wrap:nowrap;
+ gap:12px;margin:15px 0 24px;
+}
+#doctor .doctor-detail-actions #doctorDetailBack,
+#doctor .doctor-detail-actions #doctorLogout{
+ box-sizing:border-box;flex:0 1 240px;width:240px;min-height:55px;
+ display:inline-flex;justify-content:center;align-items:center;text-align:center;
+ padding:11px 15px;border:1px solid #9fc2d0;border-radius:10px;
+ background:white;color:#09586f;font-family:inherit;font-weight:700;font-size:1rem;
+ line-height:1.25;cursor:pointer;
+}
+#doctor .doctor-detail-actions #doctorDetailBack:hover,
+#doctor .doctor-detail-actions #doctorLogout:hover,
+#doctor .doctor-detail-actions #doctorDetailBack:focus-visible,
+#doctor .doctor-detail-actions #doctorLogout:focus-visible{
+ background:#e7f5f7;border-color:#08758a;
+}
+body.high #doctor .doctor-detail-actions #doctorDetailBack,
+body.high #doctor .doctor-detail-actions #doctorLogout{
+ background:#222;color:white;border-color:#fff;
+}
+@media(max-width:520px){
+ #doctor .doctor-detail-actions #doctorDetailBack,
+ #doctor .doctor-detail-actions #doctorLogout{
+  flex:1 1 0;width:auto;min-width:0;min-height:58px;padding:10px 8px;font-size:.9rem;
+ }
+}
+
+
+/* PC4: Regresar y Cerrar sesión en la misma fila de la bandeja. */
+/* El botón global se mantiene en las otras pantallas, pero no se duplica en el área médica. */
+body[data-screen="doctor"] #globalBack { display:none !important; }
+#doctor .doctor-board-actions {
+ display:flex;align-items:stretch;justify-content:space-between;gap:12px;flex-wrap:nowrap;
+ margin:16px 0 24px;
+}
+#doctor .doctor-board-actions #doctorBoardBack,
+#doctor .doctor-board-actions #doctorLogout {
+ box-sizing:border-box;flex:0 1 240px;width:240px;min-height:55px;
+ display:inline-flex;align-items:center;justify-content:center;text-align:center;
+ padding:11px 15px;border:1px solid #9fc2d0;border-radius:10px;
+ background:#fff;color:#09586f;font-family:inherit;font-size:1rem;font-weight:700;line-height:1.25;cursor:pointer;
+}
+#doctor .doctor-board-actions #doctorBoardBack:hover,
+#doctor .doctor-board-actions #doctorLogout:hover,
+#doctor .doctor-board-actions #doctorBoardBack:focus-visible,
+#doctor .doctor-board-actions #doctorLogout:focus-visible {
+ background:#e7f5f7;border-color:#08758a;
+}
+body.high #doctor .doctor-board-actions #doctorBoardBack,
+body.high #doctor .doctor-board-actions #doctorLogout {
+ background:#222;color:#fff;border-color:#fff;
+}
+@media(max-width:520px){
+ #doctor .doctor-board-actions #doctorBoardBack,
+ #doctor .doctor-board-actions #doctorLogout {
+  flex:1 1 0;width:auto;min-width:0;min-height:58px;
+  padding:10px 8px;font-size:.9rem;
+ }
+}

@@ -78,8 +78,8 @@ test('Interfaz conserva mejoras previas y describe con precisión el carácter n
  const app=await fs.readFile(new URL('../public/app.js',import.meta.url),'utf8');
  const required=['frontView','backView','profileCard','roomList','replyHistory','replyHistorySection'];
  for(const id of required)assert.ok(html.includes('id="'+id+'"'),id);
- assert.match(html,/Bandeja de casos simulados/);
- assert.match(html,/La autenticación es solo académica, no clínica/);
+ assert.match(html,/Casos atendidos/);
+ assert.match(html,/Casos pendientes de respuesta/);assert.match(html,/id="doctorDetail"/);
  assert.match(app,/triagevoz_ultimo_caso_demo/);
  assert.match(app,/button\.disabled=true/);
  assert.match(app,/r\.interimResults=false/);

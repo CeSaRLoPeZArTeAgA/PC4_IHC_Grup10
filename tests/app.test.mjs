@@ -56,7 +56,7 @@ test('El médico puede revisar el historial y el texto enviado permanece visible
  assert.match(js,/history\.replaceChildren\(\)/);
  assert.match(js,/history\.append\(item\)/);
  assert.match(js,/message\.textContent=response\.message/);
- assert.match(js,/Esta respuesta ya está registrada/);
+ assert.match(js,/doctorCase\.replies\?\.length/);
  const sendHandler=js.slice(js.indexOf("$('reply').onclick="));
  assert.ok(sendHandler.includes('const response='));
  assert.ok(!sendHandler.includes("$('message').value=''"));
@@ -68,7 +68,7 @@ test('Multiusuario: salas de teleconsulta colaborativas y bandeja de salas activ
  const js=await fs.readFile(new URL('../public/app.js',import.meta.url),'utf8');
  assert.match(html,/id="roomList"/);
  assert.match(html,/id="refreshRooms"/);
- assert.match(html,/Bandeja de casos simulados/);
+ assert.match(html,/Casos atendidos/);assert.match(html,/Casos pendientes de respuesta/);
  assert.match(js,/async function loadRooms/);
  assert.match(js,/\/api\/rooms/);
  assert.match(js,/SALA-/);

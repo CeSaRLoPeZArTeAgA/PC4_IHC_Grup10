@@ -125,6 +125,6 @@ test('Interfaz: panel de personalidad, confirmación humana y caché offline',as
   assert.match(vui,/mountPersonalityPanel/);assert.match(vui,/personalityPayload\(\)/);
   assert.match(nav,/\/api\/doctor\/reply-draft/);
   assert.match(ui,/Ajustar los rasgos/);assert.match(ui,/type='range'/);
-  assert.match(app,/¿Registrar esta respuesta\?/);assert.match(app,/Sí, registrar respuesta/);
+  assert.match(html,/Responder y guardar/);assert.match(app,/\/api\/cases\/reply/);
   assert.match(sw,/\/personality\.js/);assert.match(sw,/\/personality-ui\.js/);
 });

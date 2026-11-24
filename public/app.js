@@ -321,16 +321,60 @@ $('send').onclick=async()=>{
 };
 async function refresh(){if(!sent)return;try{sent=await api('/api/cases/by-code?code='+encodeURIComponent(sent.code));$('receipt').textContent=sent.replies?.length?'🟢 Atendido: hay una respuesta del personal de salud.':'🟡 Triaje registrado: en espera de respuesta del personal de salud.';$('doctorResponse').replaceChildren();for(const r of sent.replies||[]){const p=document.createElement('p');p.className='confirm';p.textContent=r.author+': '+r.message;$('doctorResponse').append(p)}}catch(e){$('receipt').textContent='No es posible consultar el estado del caso: '+e.message}}
 $('refresh').onclick=refresh;$('restart').onclick=()=>{localStorage.removeItem('triagevoz_ultimo_caso_demo');session={alias:'Paciente de prueba',region:'',answers:{motivo:'',inicio:'',intensidad:'',adicionales:''},summary:'',priority:''};sent=null;$('region').value='';$('doctorResponse').replaceChildren();$('result').hidden=true;show(0)};
+// PC4: bandeja médica dividida y detalle de un caso como pantalla independiente.
 let doctorCase=null;
+let doctorLoadSeq=0;
+let doctorBoardSeq=0;
+// PC4: alinear Cerrar sesión con Regresar a la bandeja en detalle médico.
+function doctorSyncDetailControls(inDetail){
+ const logout=document.getElementById('doctorLogout');
+ const boardActions=document.querySelector('#doctor .doctor-board-actions');
+ const actions=document.querySelector('#doctor .doctor-detail-actions');
+ const globalBack=document.getElementById('globalBack');
+ if(logout&&boardActions&&actions){
+  const target=inDetail?actions:boardActions;
+  if(logout.parentElement!==target)target.append(logout);
+  logout.classList.toggle('doctor-detail-logout',inDetail);
+ }
+ if(globalBack&&document.body.dataset.screen==='doctor')globalBack.hidden=Boolean(inDetail);
+}
+
+function doctorGoBoard({refresh=true}={}){
+ doctorSyncDetailControls(false);
+ doctorLoadSeq++;
+ doctorCase=null;
+ window.currentDoctorCase=null;
+ $('doctorDetail').hidden=true;
+ $('doctorBoard').hidden=false;
+ $('caseView').hidden=true;
+ $('doctorErr').textContent='';
+ $('message').value='';
+ $('replyState').textContent='';
+ $('replyDraftStatus')?.replaceChildren();
+ if(refresh&&!$('doctor').hidden)loadRooms();
+ window.scrollTo({top:0,behavior:'instant'});
+}
+window.triageDoctorDetailIsOpen=()=>!$('doctorDetail').hidden;
+window.triageDoctorGoBoard=doctorGoBoard;
+window.triageDoctorReset=()=>doctorGoBoard({refresh:false});
+$('doctorDetailBack').onclick=()=>doctorGoBoard();
+// PC4: dos botones alineados dentro de Bandeja de casos.
+// Reutiliza el flujo existente: volver al inicio invalida la sesión médica.
+$('doctorBoardBack').onclick=()=>window.triageNavigate?.('welcome');
+
 function docRender(c){
- if(doctorCase&&doctorCase.code!==c.code)$('message').value='';
+ doctorSyncDetailControls(true);
  doctorCase=c;
  window.currentDoctorCase=c;
+ const attended=(c.replies||[]).length>0;
+ $('doctorBoard').hidden=true;
+ $('doctorDetail').hidden=false;
  $('caseView').hidden=false;
- $('caseTitle').textContent='Caso SALA-'+c.code+' · '+(c.nombre||c.alias);
+ $('doctorErr').textContent='';
+ $('caseTitle').textContent='Caso SALA-'+c.code+' · '+(c.nombre||c.alias||'Paciente');
+ $('doctorDetailStatus').className='doctor-detail-status '+(attended?'is-attended':'is-pending');
+ $('doctorDetailStatus').textContent=attended?'Atendido':'Pendiente de respuesta';
  const answers=c.answers||{};
- // La identificación se muestra una sola vez, dentro del resumen del triaje.
- // No existe un formulario para cambiar DNI o nombre desde Personal de Salud.
  details($('caseDetails'),[
   ['Nombre completo',c.nombre||c.alias],
   ['DNI',c.dni||'No registrado (caso histórico)'],
@@ -342,104 +386,82 @@ function docRender(c){
   ['Adicionales',answers.adicionales],
   ['Resumen generado',c.summary]
  ]);
- $('replyState').textContent=c.replies?.length?'Respuestas registradas: '+c.replies.length:'Pendiente de respuesta profesional.';
-const history=$('replyHistory');
-history.replaceChildren();
-for(const response of c.replies){
- const item=document.createElement('li');
- const author=document.createElement('strong');
- author.textContent=response.author||'Rol médico simulado';
- const message=document.createElement('p');
- message.textContent=response.message||'';
- item.append(author,message);
- history.append(item);
+ $('doctorReplyCompose').hidden=attended;
+ $('message').value='';
+ $('replyState').textContent=attended?'Respuesta guardada en la base de datos.':'Revisa el borrador antes de enviarlo.';
+ const history=$('replyHistory');history.replaceChildren();
+ for(const response of c.replies||[]){
+  const item=document.createElement('li');
+  const author=document.createElement('strong');author.textContent=response.author||'Personal de salud';
+  const message=document.createElement('p');message.textContent=response.message||'';
+  item.append(author,message);history.append(item);
+ }
+ $('replyHistorySection').hidden=!attended;
+ window.scrollTo({top:0,behavior:'instant'});
 }
-$('replyHistorySection').hidden=c.replies.length===0;
+function createRoomCard(r,attended){
+ const card=document.createElement('button');card.type='button';card.className='room-card doctor-case-card';card.setAttribute('role','listitem');
+ const head=document.createElement('div');head.className='room-card-head';
+ const alias=document.createElement('span');alias.className='room-alias';alias.textContent=r.nombre||r.alias||'Paciente';
+ const badge=document.createElement('span');badge.className='room-badge '+(attended?'recibido':'enviado');badge.textContent=attended?'Atendido':'Pendiente de respuesta';
+ head.append(alias,badge);
+ const details=document.createElement('p');details.className='room-details';details.textContent='Zona: '+(r.region||'No especificada')+' · '+(r.motivo||'').slice(0,85);
+ const dni=document.createElement('p');dni.className='room-dni'+(r.dni?'':' room-dni-missing');dni.textContent='DNI: '+(r.dni||'No registrado');
+ const code=document.createElement('p');code.className='room-code';code.textContent='SALA-'+r.code;
+ const action=document.createElement('span');action.className='doctor-card-action';action.textContent=attended?'Ver respuesta':'Revisar caso';
+ card.append(head,details,dni,code,action);
+ card.onclick=()=>openDoctorCase(r.code);
+ return card;
 }
 async function loadRooms(){
- const listContainer=$('roomList');
- if(!listContainer)return;
+ const requestId=++doctorBoardSeq;
+ if($('doctor').hidden)return;
  try{
-  const rooms=await api('/api/rooms');
-  listContainer.replaceChildren();
-  if(!rooms.length){
-   const empty=document.createElement('p');
-   empty.className='helper';
-   empty.textContent='No hay casos simulados para mostrar. Al enviar un pre-triaje aparecerá en esta bandeja.';
-   listContainer.append(empty);
-   return;
-  }
-  for(const r of rooms){
-   const card=document.createElement('button');
-   card.type='button';
-   card.className='room-card';
-   const head=document.createElement('div');
-   head.className='room-card-head';
-   const alias=document.createElement('span');
-   alias.className='room-alias';
-   alias.textContent=r.alias||'Paciente de demostración';
-   const badge=document.createElement('span');
-   const attended=Number(r.repliesCount)>0;
-   badge.className='room-badge '+(attended?'recibido':'enviado');
-   badge.textContent=attended?'Atendido':'Pendiente de respuesta';
-   head.append(alias,badge);
-   const details=document.createElement('div');
-   details.className='room-details';
-   details.textContent='Zona: '+(r.region||'No especificada')+' · '+(r.motivo?r.motivo.slice(0,55):'Pre-triaje general');
-   const code=document.createElement('div');
-   code.className='room-code';
-   code.textContent='Caso SALA-'+r.code+' · '+(r.repliesCount?r.repliesCount+' respuesta(s)':'Sin respuesta');
-   const patientDni=document.createElement('div');
-   patientDni.className='room-dni'+(r.dni?'':' room-dni-missing');
-   patientDni.textContent=r.dni?'DNI: '+r.dni+' · '+(r.nombre||r.alias):'Sin DNI · registro histórico pendiente';
-   card.append(head,details,patientDni,code);
-   card.onclick=()=>{
-    $('lookupCode').value=r.code;
-    $('lookup').click();
-   };
-   listContainer.append(card);
-  }
+  const rooms=await api('/api/rooms',{cache:'no-store'});
+  if(requestId!==doctorBoardSeq||$('doctor').hidden)return;
+  const attendedList=$('answeredRoomList'),pendingList=$('roomList');
+  attendedList.replaceChildren();pendingList.replaceChildren();
+  const attended=rooms.filter(r=>Number(r.repliesCount)>0);
+  const pending=rooms.filter(r=>Number(r.repliesCount)===0);
+  $('doctorAttendedCount').textContent=String(attended.length);
+  $('doctorPendingCount').textContent=String(pending.length);
+  for(const r of attended)attendedList.append(createRoomCard(r,true));
+  for(const r of pending)pendingList.append(createRoomCard(r,false));
+  if(!attended.length){const empty=document.createElement('p');empty.className='doctor-empty';empty.textContent='Aún no hay triajes atendidos.';attendedList.append(empty)}
+  if(!pending.length){const empty=document.createElement('p');empty.className='doctor-empty';empty.textContent='No hay triajes pendientes.';pendingList.append(empty)}
  }catch(e){
-  listContainer.replaceChildren();
-  const err=document.createElement('p');
-  err.className='helper';
-  err.textContent='Error cargando salas: '+e.message;
-  listContainer.append(err);
+  if(requestId===doctorBoardSeq&&!$('doctor').hidden)$('doctorErr').textContent='No se pudo actualizar la bandeja: '+e.message;
  }
 }
-if($('refreshRooms'))$('refreshRooms').onclick=loadRooms;
-$('lookup').onclick=async()=>{try{const c=await api('/api/cases/by-code?code='+encodeURIComponent($('lookupCode').value));$('doctorErr').textContent='';docRender(c)}catch(e){$('caseView').hidden=true;$('doctorErr').textContent=e.message}};
-
-$('reply').onclick=async()=>{
- if(!doctorCase)return;
- const response=$('message').value.trim();
- if(!response){$('doctorErr').textContent='Escribe una respuesta antes de enviarla.';return;}
- if(doctorCase.replies.at(-1)?.message===response){
-  $('replyState').textContent='Esta respuesta ya está registrada. Modifica el texto para enviar otra.';
-  return;
- }
- askReplyConfirmation(response);
-};
-// Confirmación explícita antes de registrar (Lab 10/11): el borrador de IA nunca se envía solo.
-const replyConfirm=document.createElement('div');replyConfirm.id='replyConfirm';replyConfirm.className='reply-confirm';replyConfirm.hidden=true;replyConfirm.setAttribute('role','alertdialog');replyConfirm.setAttribute('aria-labelledby','replyConfirmTitle');
-replyConfirm.innerHTML='<strong id="replyConfirmTitle">¿Registrar esta respuesta?</strong><blockquote id="replyConfirmText"></blockquote><div class="actions"><button type="button" id="replyConfirmYes" class="primary">Sí, registrar respuesta</button><button type="button" id="replyConfirmNo">Cancelar</button></div>';
-$('reply').after(replyConfirm);
-function askReplyConfirmation(text){replyConfirm.dataset.code=doctorCase.code;$('replyConfirmText').textContent=text;replyConfirm.hidden=false;$('replyConfirmYes').focus()}
-$('replyConfirmNo').onclick=()=>{replyConfirm.hidden=true;$('replyState').textContent='Envío cancelado. La respuesta no se registró.';$('message').focus()};
-$('message').addEventListener('input',()=>{replyConfirm.hidden=true});
-$('replyConfirmYes').onclick=async()=>{
- replyConfirm.hidden=true;
- if(!doctorCase||doctorCase.code!==replyConfirm.dataset.code){$('replyState').textContent='Cambiaste de caso; vuelve a pulsar Enviar respuesta.';return}
- const response=$('replyConfirmText').textContent;
- const button=$('reply');button.disabled=true;
+async function openDoctorCase(code){
+ const requestId=++doctorLoadSeq;
+ $('doctorErr').textContent='';
  try{
-  const saved=await jsonPost('/api/cases/reply',{code:doctorCase.code,message:response});
-  docRender(saved);
-  loadRooms();
-  $('doctorErr').textContent='';
-  $('replyState').textContent='Respuesta guardada y visible en el historial. Respuestas registradas: '+saved.replies.length;
- }catch(e){$('doctorErr').textContent=e.message}
- finally{button.disabled=false}
+  const c=await api('/api/cases/by-code?code='+encodeURIComponent(code),{cache:'no-store'});
+  if(requestId!==doctorLoadSeq||$('doctor').hidden||document.body.dataset.screen!=='doctor')return;
+  docRender(c);
+ }catch(e){if(requestId===doctorLoadSeq)$('doctorErr').textContent='No se pudo abrir el caso: '+e.message}
+}
+$('refreshRooms').onclick=()=>loadRooms();
+// Compatibilidad de búsqueda por código: permanece oculta en la bandeja visual.
+$('lookup').onclick=()=>openDoctorCase($('lookupCode').value.trim());
+$('reply').onclick=async()=>{
+ if(!doctorCase||doctorCase.replies?.length)return;
+ const response=$('message').value.trim();
+ if(!response){$('replyState').textContent='Revisa y escribe una respuesta antes de enviarla.';return}
+ const code=doctorCase.code;
+ const button=$('reply');button.disabled=true;
+ $('replyState').textContent='Guardando respuesta…';
+ try{
+  const saved=await jsonPost('/api/cases/reply',{code,message:response});
+  if(!(saved.replies||[]).length)throw Error('El servidor no confirmó el registro de la respuesta.');
+  // Solo se cambia el estado cuando la escritura en SQLite ha finalizado con éxito.
+  doctorGoBoard({refresh:false});
+  $('doctorErr').textContent='Respuesta guardada. El caso ahora está en Casos atendidos.';
+  await loadRooms();
+ }catch(e){
+  if(!$('doctorDetail').hidden&&doctorCase?.code===code)$('replyState').textContent='No se guardó la respuesta: '+e.message;
+ }finally{button.disabled=false}
 };
 // PC4: no recuperar automáticamente casos de un paciente anterior al recargar.
 // El historial se consulta expresamente desde Revisión de diagnóstico introduciendo su DNI.
