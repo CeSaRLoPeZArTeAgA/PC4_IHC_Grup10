@@ -17,10 +17,10 @@ test('PC4: SQLite conserva identificaciones sin ofrecer edición médica',async(
   assert.ok(store.verifyDoctor(1,'123456'));
   assert.equal(store.readCases().length,2);
   assert.equal(store.readCases().find(c=>c.code==='ANTERIOR01').dni,'');
-  assert.equal(store.listCasesByDni('39314861')[0].nombre,'Julio Quispe Silva');
+  assert.equal(store.listCasesByDni('39314861')[0].nombre,'JULIO QUISPE SILVA');
   store.close();store=null;
   store=await createSqliteStore(params);
   assert.equal(store.listCasesByDni('39314861').length,1,'Persistencia del DNI');
-  assert.equal(store.readCases().find(c=>c.code==='CASE0202').nombre,'Julio Quispe Silva');
+  assert.equal(store.readCases().find(c=>c.code==='CASE0202').nombre,'JULIO QUISPE SILVA');
  }finally{store?.close();await fs.rm(dir,{force:true,recursive:true})}
 });
