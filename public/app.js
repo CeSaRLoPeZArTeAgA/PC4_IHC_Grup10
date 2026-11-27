@@ -447,6 +447,11 @@ function pc4DateTime(value){
  if(Number.isNaN(d.getTime()))return '—';
  return new Intl.DateTimeFormat('es-PE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);
 }
+// PC4-MEDICO-SIN-SUFIJO-V1: presentación limpia; mantiene el autor original en SQLite.
+function pc4DoctorDisplay(author){
+ const value=String(author??'').trim();
+ return value.replace(/\s*\(\s*asignaci[oó]n\s+hist[oó]rica\s+de\s+demostraci[oó]n\s*\)\s*/gi,'').trim()||'—';
+}
 function renderCaseTable(container,rooms,attended){
  if(!rooms.length)return;
  const lang=document.body.dataset.uiLanguage==='qu'?'qu':'es';
@@ -475,7 +480,7 @@ function renderCaseTable(container,rooms,attended){
   link.addEventListener('click',()=>openDoctorCase(r.code));
   nameCell.append(link);tr.append(nameCell);
   const values=[r.dni||'—',pc4DateTime(r.createdAt),'SALA-'+r.code];
-  if(attended)values.push(pc4DateTime(r.replyAt),r.attendedBy||'—');
+  if(attended)values.push(pc4DateTime(r.replyAt),pc4DoctorDisplay(r.attendedBy));
   for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td)}
   tr.addEventListener('click',event=>{if(!event.target.closest('button'))openDoctorCase(r.code)});
   tbody.append(tr);
