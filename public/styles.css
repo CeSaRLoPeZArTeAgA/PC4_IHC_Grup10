@@ -570,3 +570,56 @@ body.high .note *,html.high .note *{color:inherit!important}
 body.high .patient-name-dni-status{color:#ffe3a5!important}
 #patientFullName[readonly]{background:#eaf6f0!important;color:#163e31!important;border-color:#18734d!important}
 body.high #patientFullName[readonly]{background:#1c3026!important;color:#fff!important;border:2px solid #f2c35a!important}
+
+
+/* PC4-BANDEJA-TABLAS-2026 */
+#doctor #answeredRoomList,#doctor #roomList{
+ display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;
+ border:1px solid #c8dce3;border-radius:11px;
+ scrollbar-width:thin;
+}
+#doctor .pc4-case-table{
+ width:100%;min-width:895px;border-collapse:collapse;border-spacing:0;
+ background:#fff;color:#173444;font-size:.9rem;
+}
+#doctor #roomList .pc4-case-table{min-width:640px}
+#doctor .pc4-case-table th,#doctor .pc4-case-table td{
+ padding:12px 13px;border:1px solid #c8dce3;
+ vertical-align:middle;text-align:left;line-height:1.4;
+}
+#doctor .pc4-case-table thead th{
+ background:#e9f3f6;color:#12465a;font-weight:800;text-transform:uppercase;
+ white-space:normal;letter-spacing:.015em;
+}
+#doctor .pc4-case-table tbody tr:nth-child(even){background:#f4f9fa}
+#doctor .pc4-case-table tbody tr:hover,
+#doctor .pc4-case-table tbody tr:focus-within{background:#dff0f4;cursor:pointer}
+#doctor .pc4-case-table td:nth-child(2),
+#doctor .pc4-case-table td:nth-child(3),
+#doctor .pc4-case-table td:nth-child(4),
+#doctor .pc4-case-table td:nth-child(5){font-variant-numeric:tabular-nums}
+#doctor .pc4-case-table td:nth-child(4){white-space:nowrap;font-size:.83rem}
+#doctor .pc4-case-open{
+ appearance:none;background:transparent!important;border:0!important;
+ padding:4px 0;color:#00677e!important;cursor:pointer;
+ text-align:left;font:inherit;font-weight:750;text-decoration:underline;
+ text-underline-offset:3px;min-height:36px;
+}
+#doctor .pc4-case-open:hover{color:#004960!important;text-decoration-thickness:2px}
+#doctor .pc4-case-open:focus-visible{outline:3px solid #eab344;outline-offset:2px;border-radius:4px}
+.pc4-visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.high #doctor #answeredRoomList,body.high #doctor #roomList{border-color:#e5e5e5!important}
+body.high #doctor .pc4-case-table{background:#171717!important;color:#fff!important}
+body.high #doctor .pc4-case-table th,body.high #doctor .pc4-case-table td{border-color:#8f8f8f!important;color:#fff!important}
+body.high #doctor .pc4-case-table thead th{background:#303030!important;color:#fff!important}
+body.high #doctor .pc4-case-table tbody tr:nth-child(even){background:#242424!important}
+body.high #doctor .pc4-case-table tbody tr:hover,
+body.high #doctor .pc4-case-table tbody tr:focus-within{background:#383838!important}
+body.high #doctor .pc4-case-open{background:transparent!important;color:#ffcf61!important}
+body.high #doctor .pc4-case-open:hover{color:#ffe2a2!important}
+@media(max-width:700px){#doctor .pc4-case-table th,#doctor .pc4-case-table td{padding:11px 10px}}
+/* FIN PC4-BANDEJA-TABLAS-2026 */
+
+/* PC4-MAYUSCULAS-PACIENTE-V1: mostrar siempre los nombres de pacientes en mayúsculas. */
+#patientFullName, #patient #alias, #patient #answer, #patient #vuiInput {text-transform:uppercase}
+#doctor .pc4-case-open, #doctor .room-alias, #doctor #caseDetails dd:first-of-type {text-transform:uppercase!important}

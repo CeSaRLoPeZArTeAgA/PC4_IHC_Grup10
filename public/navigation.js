@@ -2,6 +2,23 @@
 import {mountPersonalityPanel} from './personality-ui.js';
 import {mountPatientNameAutocomplete} from './name-autocomplete.js'; // PC4-AUTOCOMPLETADO-DNI-MAYUSCULAS-V1
 const get=id=>document.getElementById(id);
+// PC4-MAYUSCULAS-PACIENTE-V1: mayúsculas inmediatas en entradas escritas por el paciente.
+// No cambia contraseñas, códigos, DNI, respuestas del médico ni transcripciones de audio.
+for(const id of ['patientFullName','alias','answer','vuiInput']){
+ const field=document.getElementById(id);
+ if(!field)continue;
+ field.setAttribute('autocapitalize','characters');
+ field.addEventListener('input',event=>{
+  if(event.isComposing || field.readOnly)return;
+  const original=field.value;
+  const upper=original.toLocaleUpperCase('es-PE');
+  if(original===upper)return;
+  const start=field.selectionStart,end=field.selectionEnd;
+  field.value=upper;
+  try{field.setSelectionRange(start,end)}catch{}
+ },{capture:true});
+}
+
 const main=document.querySelector('main');
 const home=document.createElement('section');home.id='welcome';home.className='entry-page';
 home.innerHTML=`<div class="entry-symbol" aria-hidden="true">✚</div><p class="eyebrow">UNI · CC451 · PC4</p><h1>TriageVoz Rural</h1><div class="home-language-box"><div class="home-language-icon" aria-hidden="true"><img src="/icono-idiomas-aq.png" alt="" width="58" height="58" loading="eager" decoding="async"></div><label for="homeLanguage">Seleccione el idioma</label><select id="homeLanguage" aria-label="Seleccione el idioma"><option value="es">Español</option><option value="qu">Quechua</option></select></div><div class="home-accessibility" role="group" aria-label="Opciones de accesibilidad"><label class="home-accessibility-option" for="homeContrast"><input id="homeContrast" type="checkbox"> <span>Alto contraste</span></label><label class="home-accessibility-option" for="homeLarge"><input id="homeLarge" type="checkbox"> <span>Texto grande</span></label></div><p class="entry-description">Registra las molestias mediante voz, texto o selección corporal. El profesional de salud revisa el caso.</p><div class="entry-actions"><button id="entryPatient" type="button">Soy paciente</button><button id="entryDoctor" type="button">Personal de salud</button></div><button id="entryReview" type="button" class="entry-review">Revisión de diagnóstico · Consultar mis triajes</button>`;
@@ -136,7 +153,7 @@ for(const [homeId,settingId] of [['homeContrast','contrast'],['homeLarge','large
 syncHomeAccessibility();
 get('entryPatient').onclick=()=>render('identity');
 get('patientIdForm').onsubmit=e=>{
- e.preventDefault();const dni=get('patientDni').value.trim(),nombre=get('patientFullName').value.trim().toLocaleUpperCase('es-PE');get('patientFullName').value=nombre;
+ e.preventDefault();const dni=get('patientDni').value.trim(),nombre=get('patientFullName').value.normalize('NFC').trim().toLocaleUpperCase('es-PE').toLocaleUpperCase('es-PE');get('patientFullName').value=nombre;
  if(!/^\d{8}$/.test(dni)||!/^[\p{L}][\p{L}\p{M} .'-]{2,99}$/u.test(nombre)){get('patientIdError').textContent='Ingresa un DNI de 8 dígitos y un nombre válido.';return}
  patientIdentity={dni,nombre};get('patientIdError').textContent='';get('alias').value=nombre.slice(0,35);
  render('options');

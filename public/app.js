@@ -1,3 +1,4 @@
+// PC4-MAYUSCULAS-PACIENTE-V1: normalización visual de pacientes
 const $=id=>document.getElementById(id);
 const keys=['motivo','inicio','intensidad','adicionales'];
 const questions=[
@@ -392,7 +393,7 @@ function docRender(c){
  $('doctorDetail').hidden=false;
  $('caseView').hidden=false;
  $('doctorErr').textContent='';
- $('caseTitle').textContent='Caso SALA-'+c.code+' · '+(c.nombre||c.alias||'Paciente');
+ $('caseTitle').textContent='Caso SALA-'+c.code+' · '+(c.nombre||c.alias||'Paciente').toLocaleUpperCase('es-PE');
  $('doctorDetailStatus').className='doctor-detail-status '+(attended?'is-attended':'is-pending');
  $('doctorDetailStatus').textContent=attended?'Atendido':'Pendiente de respuesta';
  const answers=c.answers||{};
@@ -423,7 +424,7 @@ function docRender(c){
 function createRoomCard(r,attended){
  const card=document.createElement('button');card.type='button';card.className='room-card doctor-case-card';card.setAttribute('role','listitem');
  const head=document.createElement('div');head.className='room-card-head';
- const alias=document.createElement('span');alias.className='room-alias';alias.textContent=r.nombre||r.alias||'Paciente';
+ const alias=document.createElement('span');alias.className='room-alias';alias.textContent=(r.nombre||r.alias||'Paciente').toLocaleUpperCase('es-PE');
  const badge=document.createElement('span');badge.className='room-badge '+(attended?'recibido':'enviado');badge.textContent=attended?'Atendido':'Pendiente de respuesta';
  head.append(alias,badge);
  const details=document.createElement('p');details.className='room-details';details.textContent='Zona: '+(r.region||'No especificada')+' · '+(r.motivo||'').slice(0,85);
@@ -434,6 +435,55 @@ function createRoomCard(r,attended){
  card.onclick=()=>openDoctorCase(r.code);
  return card;
 }
+
+// PC4-BANDEJA-TABLAS-2026: vista tabular con datos reales de casos y respuestas.
+const pc4TableLabels={
+ es:{name:'Apellidos y nombres',dni:'DNI',triage:'Fecha triaje',code:'Código de atención',reply:'Fecha respuesta',doctor:'Atendido por',open:'Abrir detalle del caso'},
+ qu:{name:'Sutikuna, ayllu sutipas',dni:'DNI',triage:'Triaje p’unchaw',code:'Hampina yupay',reply:'Kutichiy p’unchaw',doctor:'Kutichiq hampiq',open:'Casopa willakuyninta qhaway'}
+};
+function pc4DateTime(value){
+ if(!value)return '—';
+ const d=new Date(value);
+ if(Number.isNaN(d.getTime()))return '—';
+ return new Intl.DateTimeFormat('es-PE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);
+}
+function renderCaseTable(container,rooms,attended){
+ if(!rooms.length)return;
+ const lang=document.body.dataset.uiLanguage==='qu'?'qu':'es';
+ const t=pc4TableLabels[lang];
+ const table=document.createElement('table');
+ table.className='pc4-case-table';
+ const caption=document.createElement('caption');
+ caption.className='pc4-visually-hidden';
+ caption.textContent=attended?'Historial de casos atendidos':'Casos pendientes de respuesta';
+ table.append(caption);
+ const thead=document.createElement('thead');
+ const heading=document.createElement('tr');
+ const columns=attended?['name','dni','triage','code','reply','doctor']:['name','dni','triage','code'];
+ for(const key of columns){
+  const th=document.createElement('th');th.scope='col';th.textContent=t[key];heading.append(th);
+ }
+ thead.append(heading);table.append(thead);
+ const tbody=document.createElement('tbody');
+ for(const r of rooms){
+  const tr=document.createElement('tr');tr.className='pc4-case-row';
+  const nameCell=document.createElement('td');
+  const link=document.createElement('button');
+  link.type='button';link.className='pc4-case-open';
+  link.textContent=(r.nombre||r.alias||'Paciente').toLocaleUpperCase('es-PE');
+  link.setAttribute('aria-label',t.open+': '+link.textContent);
+  link.addEventListener('click',()=>openDoctorCase(r.code));
+  nameCell.append(link);tr.append(nameCell);
+  const values=[r.dni||'—',pc4DateTime(r.createdAt),'SALA-'+r.code];
+  if(attended)values.push(pc4DateTime(r.replyAt),r.attendedBy||'—');
+  for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td)}
+  tr.addEventListener('click',event=>{if(!event.target.closest('button'))openDoctorCase(r.code)});
+  tbody.append(tr);
+ }
+ table.append(tbody);
+ container.append(table);
+}
+
 async function loadRooms(){
  const requestId=++doctorBoardSeq;
  if($('doctor').hidden)return;
@@ -446,8 +496,8 @@ async function loadRooms(){
   const pending=rooms.filter(r=>Number(r.repliesCount)===0);
   $('doctorAttendedCount').textContent=String(attended.length);
   $('doctorPendingCount').textContent=String(pending.length);
-  for(const r of attended)attendedList.append(createRoomCard(r,true));
-  for(const r of pending)pendingList.append(createRoomCard(r,false));
+  renderCaseTable(attendedList,attended,true);
+  renderCaseTable(pendingList,pending,false);
   if(!attended.length){const empty=document.createElement('p');empty.className='doctor-empty';empty.textContent='Aún no hay triajes atendidos.';attendedList.append(empty)}
   if(!pending.length){const empty=document.createElement('p');empty.className='doctor-empty';empty.textContent='No hay triajes pendientes.';pendingList.append(empty)}
  }catch(e){

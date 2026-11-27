@@ -135,6 +135,8 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
       error_count=excluded.error_count,payload_json=excluded.payload_json,updated_at=excluded.updated_at`);
     const now=()=>new Date().toISOString();
     const text=v=>String(v??'');
+    // PC4-MAYUSCULAS-PACIENTE-V1: el nombre del paciente se guarda en mayúsculas.
+    const pc4UpperPatientName=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleUpperCase('es-PE');
     const caseWrite=c=>{
       const code=text(c.code).trim();
       if(!code)throw new Error('Caso sin código: no se puede persistir');
@@ -142,7 +144,7 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
       const previous=oldStatus.get(code);
       const a=c.answers||{};
       const created=text(c.createdAt)||now();
-      upsertCase.run(code,text(c.id)||crypto.randomUUID(),text(c.alias),text(c.region),text(a.motivo),text(a.inicio),text(a.intensidad),text(a.adicionales),text(c.summary),text(c.priority),status,created,c.ackAt||null,text(c.dni),text(c.nombre));
+      upsertCase.run(code,text(c.id)||crypto.randomUUID(),text(c.alias),text(c.region),text(a.motivo),text(a.inicio),text(a.intensidad),text(a.adicionales),text(c.summary),text(c.priority),status,created,c.ackAt||null,text(c.dni),pc4UpperPatientName(c.nombre));
       if(!previous)addEvent.run(code,'creado',created);
       else if(previous.status!==status)addEvent.run(code,status==='recibido'?'acuse':'cambio_estado',now());
       for(const [i,r] of (Array.isArray(c.replies)?c.replies:[]).entries()) {
