@@ -3,7 +3,7 @@ import {mountPersonalityPanel} from './personality-ui.js';
 const get=id=>document.getElementById(id);
 const main=document.querySelector('main');
 const home=document.createElement('section');home.id='welcome';home.className='entry-page';
-home.innerHTML=`<div class="entry-symbol" aria-hidden="true">✚</div><p class="eyebrow">UNI · CC451 · PC4</p><h1>TriageVoz Rural</h1><div class="home-language-box"><div class="home-language-icon" aria-hidden="true"><img src="/icono-idiomas-aq.png" alt="" width="58" height="58" loading="eager" decoding="async"></div><label for="homeLanguage">Seleccione el idioma</label><select id="homeLanguage" aria-label="Seleccione el idioma"><option value="es">Español</option><option value="qu">Quechua</option></select></div><p class="entry-description">Registra las molestias mediante voz, texto o selección corporal. El profesional de salud revisa el caso.</p><div class="entry-actions"><button id="entryPatient" type="button">Soy paciente</button><button id="entryDoctor" type="button">Personal de salud</button></div><button id="entryReview" type="button" class="entry-review">Revisión de diagnóstico · Consultar mis triajes</button>`;
+home.innerHTML=`<div class="entry-symbol" aria-hidden="true">✚</div><p class="eyebrow">UNI · CC451 · PC4</p><h1>TriageVoz Rural</h1><div class="home-language-box"><div class="home-language-icon" aria-hidden="true"><img src="/icono-idiomas-aq.png" alt="" width="58" height="58" loading="eager" decoding="async"></div><label for="homeLanguage">Seleccione el idioma</label><select id="homeLanguage" aria-label="Seleccione el idioma"><option value="es">Español</option><option value="qu">Quechua</option></select></div><div class="home-accessibility" role="group" aria-label="Opciones de accesibilidad"><label class="home-accessibility-option" for="homeContrast"><input id="homeContrast" type="checkbox"> <span>Alto contraste</span></label><label class="home-accessibility-option" for="homeLarge"><input id="homeLarge" type="checkbox"> <span>Texto grande</span></label></div><p class="entry-description">Registra las molestias mediante voz, texto o selección corporal. El profesional de salud revisa el caso.</p><div class="entry-actions"><button id="entryPatient" type="button">Soy paciente</button><button id="entryDoctor" type="button">Personal de salud</button></div><button id="entryReview" type="button" class="entry-review">Revisión de diagnóstico · Consultar mis triajes</button>`;
 const identity=document.createElement('section');identity.id='patientIdentity';identity.className='entry-page';
 identity.innerHTML=`<p class="eyebrow">IDENTIFICACIÓN DEL PACIENTE</p><h1>Antes de comenzar el triaje</h1><p>Ingrese datos del paciente que pasara Triaje</p><form id="patientIdForm" class="identity-form"><label for="patientDni">DNI (8 dígitos)<input id="patientDni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" required placeholder="Ejemplo: 12345678"></label><label for="patientFullName">Nombre completo<input id="patientFullName" maxlength="100" autocomplete="off" required placeholder="Nombres y apellidos"></label><p id="patientIdError" class="form-error" role="alert"></p><button type="submit" class="primary">Continuar al triaje</button></form>`;
 const choice=document.createElement('section');choice.id='patientOptions';choice.className='entry-page';
@@ -82,6 +82,21 @@ function render(next){
  if(next==='form'&&['p0','p1','p2','p3','p4','p5'].every(id=>get(id).hidden))get('p0').hidden=false;
  window.scrollTo({top:0,behavior:'instant'});
 }
+// PC4: los controles de Inicio comparten el mismo estado con Preferencias y el formulario.
+function syncHomeAccessibility(){
+ for(const [homeId,settingId] of [['homeContrast','contrast'],['homeLarge','large']]){
+  const homeControl=get(homeId),setting=get(settingId);
+  if(homeControl&&setting)homeControl.checked=setting.checked;
+ }
+}
+window.triageSyncHomeAccessibility=syncHomeAccessibility;
+for(const [homeId,settingId] of [['homeContrast','contrast'],['homeLarge','large']]){
+ get(homeId).addEventListener('change',()=>{
+  const setting=get(settingId);setting.checked=get(homeId).checked;
+  setting.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+}
+syncHomeAccessibility();
 get('entryPatient').onclick=()=>render('identity');
 get('patientIdForm').onsubmit=e=>{
  e.preventDefault();const dni=get('patientDni').value.trim(),nombre=get('patientFullName').value.trim();

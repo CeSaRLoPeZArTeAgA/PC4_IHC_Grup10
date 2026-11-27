@@ -451,3 +451,60 @@ body.high #doctor .doctor-board-actions #doctorLogout {
   padding:10px 8px;font-size:.9rem;
  }
 }
+
+/* PC4-ACC-GLOBAL-START */
+/* La bienvenida incorpora los accesos rápidos debajo del selector de idioma. */
+#welcome .home-accessibility {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;width:min(100%,370px);margin:-5px auto 20px;
+}
+#welcome .home-accessibility-option {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  min-height:48px;margin:0;padding:9px 11px;
+  background:#f6fbfc;border:1.5px solid #b4d5df;border-radius:12px;
+  font-weight:700;font-size:.9rem;color:#13495b;cursor:pointer;
+  transition:background .16s ease,border-color .16s ease;
+}
+#welcome .home-accessibility-option:hover {background:#e7f5f8;border-color:#00738a}
+#welcome .home-accessibility-option:has(input:checked){background:#e4f5ed;border-color:#16835f}
+#welcome .home-accessibility-option input[type="checkbox"]{
+  flex:0 0 auto;width:20px;height:20px;margin:0;accent-color:#006c83;cursor:pointer;
+}
+#welcome .home-accessibility-option:focus-within {outline:3px solid #edb34f;outline-offset:2px}
+@media(max-width:410px){
+ #welcome .home-accessibility{gap:7px}
+ #welcome .home-accessibility-option{padding:9px 6px;font-size:.81rem;gap:6px}
+}
+/* Ampliar la fuente base garantiza que también crezcan los elementos con medidas rem. */
+html.large{font-size:20px!important}
+body.large{font-size:1rem!important}
+/* CORRECCIÓN DEL ESPACIO BLANCO: el html y la página completa deben ser oscuros. */
+html.high,html.high body {
+  background:#050505!important;color:#fff!important;
+  min-height:100%;color-scheme:dark;
+}
+html.high body{min-height:100vh;min-height:100dvh}
+html.high main{background:#050505!important;min-height:calc(100vh - 110px)}
+body.high header,body.high footer{background:#111!important;color:#fff!important}
+body.high .panel,body.high .references,body.high .entry-page,
+body.high .settings,body.high .choice-settings,body.high .rooms-panel,
+body.high .doctor-bucket,body.high .doctor-case-card,body.high .review-case,
+body.high .integrated-vui,body.high .voice-anatomy,body.high .vui-messages,
+body.high #doctorDetail #caseView{
+  background:#171717!important;color:#fff!important;border-color:#ddd!important;
+}
+body.high input:not([type="checkbox"]),body.high textarea,body.high select{
+  background:#111!important;color:#fff!important;border-color:#eee!important;color-scheme:dark;
+}
+body.high input::placeholder,body.high textarea::placeholder{color:#d2d2d2!important;opacity:1}
+body.high label,body.high .entry-page p,body.high .doctor-empty,
+body.high .doctor-board-subtitle,body.high .doctor-compose-help {color:#f5f5f5!important}
+body.high button:not(.primary):not(.review-state){background:#272727;color:#fff;border-color:#ddd}
+body.high button:not(.primary):not(.review-state):hover{background:#424242}
+body.high #welcome .home-accessibility-option{
+  background:#1b1b1b!important;color:#fff!important;border-color:#f0f0f0!important;
+}
+body.high #welcome .home-accessibility-option:hover{background:#343434!important}
+body.high #welcome .home-accessibility-option:has(input:checked){border-color:#ffd15a!important}
+body.high #welcome .home-accessibility-option input{accent-color:#ffca42}
+/* PC4-ACC-GLOBAL-END */

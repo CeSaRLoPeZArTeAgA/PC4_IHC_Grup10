@@ -42,6 +42,10 @@ function saveProfile(){
   userProfile.speak=$('speak').checked;
   document.body.classList.toggle('high',userProfile.contrast);
   document.body.classList.toggle('large',userProfile.large);
+  // El documento completo también debe adoptar el contraste/tamaño, no solo body.
+  document.documentElement.classList.toggle('high',userProfile.contrast);
+  document.documentElement.classList.toggle('large',userProfile.large);
+  window.triageSyncHomeAccessibility?.();
   localStorage.setItem('triagevoz_user_profile',JSON.stringify(userProfile));
   localStorage.setItem('triagevoz_prefs_demo',JSON.stringify({
     language:userProfile.language,
