@@ -33,13 +33,13 @@ function sincronizarCancelacion(pantalla=page){
  cancelarPaciente.hidden=!['form','voice'].includes(pantalla)||enviadoEnFormulario||enviadoPorVoz;
 }
 window.triageSyncPatientCancel=sincronizarCancelacion;
-function cancelarTriaje(){
+async function cancelarTriaje(){
  if(!['identity','options','form','voice'].includes(page))return;
  if(page==='form'&&!get('p5').hidden)return; // un triaje enviado no se borra
  if(page==='voice'&&window.triageVoiceCanCancel?.()===false){
   alert('La entrevista está procesando una respuesta. Finaliza esa operación antes de cancelar.');return;
  }
- if(!window.confirm('¿Cancelar este triaje? Se descartarán el DNI, nombre, respuestas y borradores no enviados.'))return;
+ if(!(await (window.triageConfirm?.('¿Cancelar este triaje? Se descartarán el DNI, nombre, respuestas y borradores no enviados.') ?? Promise.resolve(window.confirm('¿Cancelar este triaje? Se descartarán el DNI, nombre, respuestas y borradores no enviados.')))))return;
  window.triageVoiceReset?.();
  window.triageResetPatientDraft?.();
  get('patientIdForm').reset();

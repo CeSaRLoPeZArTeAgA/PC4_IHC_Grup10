@@ -528,3 +528,23 @@ body.high .triage-cancel{background:#1d1d1d!important;color:#fff!important;borde
 body.high .triage-cancel:hover{background:#353535!important}
 body[data-screen="form"]:has(#p5:not([hidden])) #cancelarPaciente,
 body[data-screen="voice"]:has(.voice-receipt:not([hidden])) #cancelarPaciente{display:none!important}
+
+/* PC4-ALERTAS-VALIDACION-QUECHUA-2026: modal accesible y errores de validación */
+.pc4-app-dialog{
+ width:min(94vw,480px);max-height:min(85vh,640px);overflow:auto;
+ margin:auto;padding:24px 26px;border:2px solid #086d85;border-radius:16px;
+ background:#fff;color:#123d4e;box-shadow:0 12px 55px #0005;
+}
+.pc4-app-dialog::backdrop{background:rgba(0,0,0,.67)}
+.pc4-app-dialog h2{margin:0 0 12px;font-size:1.35rem;color:inherit}
+.pc4-app-dialog p{margin:0 0 22px;color:inherit;white-space:pre-wrap;line-height:1.6}
+.pc4-dialog-actions{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.pc4-dialog-actions button{min-width:110px}
+body.high .pc4-app-dialog{background:#141414;color:#fff;border-color:#f1bb46}
+body.high .pc4-app-dialog button{background:#222;color:#fff;border-color:#fff}
+body.high .pc4-app-dialog button.primary{background:#eeb84f;color:#111;border-color:#eeb84f}
+#patientIdError[role=alert],#doctorLoginError[role=alert],#reviewStatus[data-pc4-validation]{color:#a42323;font-weight:700}
+body.high #patientIdError[role=alert],body.high #doctorLoginError[role=alert],body.high #reviewStatus[data-pc4-validation]{color:#ffcb79}
+[aria-invalid="true"]{border-color:#ad3333!important;outline:2px solid #c95d5d!important;outline-offset:2px}
+body.high [aria-invalid="true"]{border-color:#ffcf77!important;outline-color:#ffcf77!important}
+@media(max-width:520px){.pc4-app-dialog{padding:18px}.pc4-dialog-actions button{flex:1}}
