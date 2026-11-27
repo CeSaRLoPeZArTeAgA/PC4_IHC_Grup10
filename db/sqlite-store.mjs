@@ -97,12 +97,14 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
     db.exec('CREATE INDEX IF NOT EXISTS idx_cases_dni ON cases(dni,created_at DESC)');
 
     // SOLO DEMO ACADÉMICA: cuatro cuentas ficticias. Nunca guardar contraseñas en texto plano.
+    // PC4-RAILWAY-PASSWORD-V1: en SQLite nueva, la clave inicial llega de Railway Secrets.
+    const pc4DoctorPassword=process.env.PC4_DOCTOR_PASSWORD||'123456';
     const staffNames=['Dra. Ana Quispe','Dr. Luis Rojas','Dra. María Huamán','Dr. Carlos Medina'];
     if(db.prepare('SELECT COUNT(*) n FROM Personal_Salud').get().n===0){
       const insert=db.prepare('INSERT INTO Personal_Salud(nombre,clave_hash,salt,creado_en) VALUES(?,?,?,?)');
       for(const nombre of staffNames){
         const salt=crypto.randomBytes(16).toString('hex');
-        const hash=crypto.scryptSync('123456',salt,64).toString('hex');
+        const hash=crypto.scryptSync(pc4DoctorPassword,salt,64).toString('hex');
         insert.run(nombre,hash,salt,new Date().toISOString());
       }
     }

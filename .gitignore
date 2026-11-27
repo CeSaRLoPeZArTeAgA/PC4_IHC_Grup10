@@ -48,3 +48,4 @@ server.mjs.sqlite.tmp
 *.hevc
 *.h264
 *.h265
+PC4_Respaldo_Despliegue_*/

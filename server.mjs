@@ -16,15 +16,34 @@ const profilesFile=process.env.PROFILES_FILE||path.join(root,'data','profiles.js
 // SQLite por defecto. Las pruebas legadas que definen STORAGE_FILE/PROFILES_FILE siguen en JSON.
 // Para migrar, deja ambas variables comentadas en .env. Nunca importes claves ni datos reales.
 const sqliteEnabled=!process.env.STORAGE_FILE&&!process.env.PROFILES_FILE;
+// PC4-RAILWAY-SQLITE-PERSISTENTE-V1
+// En Windows sigue usándose data/triagevoz.db. En Railway es obligatorio un volumen.
+const pc4Cloud = Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_SERVICE_ID);
+const pc4Mount = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+if(pc4Cloud && !sqliteEnabled)throw new Error('Railway: STORAGE_FILE y PROFILES_FILE no deben habilitarse; usa SQLite en volumen.');
+const pc4DbFile = process.env.SQLITE_FILE
+ ? path.resolve(root, process.env.SQLITE_FILE)
+ : pc4Mount ? path.join(pc4Mount,'triagevoz.db') : path.join(root,'data','triagevoz.db');
+if (pc4Cloud && sqliteEnabled) {
+ if (!pc4Mount) throw new Error('Railway: adjunta un volumen persistente en /data antes de desplegar SQLite.');
+ const relative = path.relative(path.resolve(pc4Mount),pc4DbFile);
+ if (!relative || relative==='..' || relative.startsWith('..'+path.sep) || path.isAbsolute(relative))
+  throw new Error('Railway: SQLITE_FILE debe estar dentro del volumen persistente.');
+ if (!process.env.PC4_DOCTOR_PASSWORD || process.env.PC4_DOCTOR_PASSWORD.length < 14)
+  throw new Error('Railway: define PC4_DOCTOR_PASSWORD de al menos 14 caracteres antes de publicar la demo.');
+}
+const pc4SeedDemoCases=process.env.SEED_DEMO_CASES==='1'||(!pc4Cloud && process.env.SEED_DEMO_CASES!=='0');
 const sqliteStore=sqliteEnabled?await createSqliteStore({
- dbFile:path.resolve(root,process.env.SQLITE_FILE||'data/triagevoz.db'),
- legacyCasesFile:storage,legacyProfilesFile:profilesFile
+ dbFile:pc4DbFile,
+ // PC4-SMOKE-LEGACY-ISOLATION-V2: permite omitir importación JSON de pruebas previas.
+ legacyCasesFile:process.env.PC4_LEGACY_CASES_FILE||storage,
+ legacyProfilesFile:process.env.PC4_LEGACY_PROFILES_FILE||profilesFile
 }):null;
 let profiles=sqliteStore?sqliteStore.readProfiles():{};
 if(!sqliteStore)try{const p=JSON.parse(await fs.readFile(profilesFile,'utf8'));if(p&&typeof p==='object'&&!Array.isArray(p))profiles=p;}catch{}
 let cases=sqliteStore?sqliteStore.readCases():[];
 if(!sqliteStore)try{const r=JSON.parse(await fs.readFile(storage,'utf8'));if(Array.isArray(r))cases=r;}catch{}
-if(!cases.length){
+if(!cases.length&&pc4SeedDemoCases){
   try{
     const sample=JSON.parse(await fs.readFile(path.join(root,'data','casos-ficticios.json'),'utf8'));
     if(Array.isArray(sample)){
@@ -82,7 +101,7 @@ function authorizedDoctor(req){
  return session.doctor;
 }
 function doctorRequired(req,res){const doctor=authorizedDoctor(req);if(!doctor)send(res,401,{error:'Inicia sesión como personal de salud.'});return doctor;}
-function setAuthCookie(res,token,maxAge){res.setHeader('Set-Cookie',`tv_staff=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`)}
+function setAuthCookie(res,token,maxAge){res.setHeader('Set-Cookie',`tv_staff=${token}; ${pc4Cloud?'Secure; ':''}HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`)}
 const send=(res,status,obj)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(obj));};
 async function read(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>120000)throw Error('too large');}try{return JSON.parse(s||'{}')}catch{throw Error('invalid JSON')}}
 async function readAudio(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>6500000)throw Error('too large')}try{return JSON.parse(s||'{}')}catch{throw Error('invalid JSON')}}
@@ -168,6 +187,7 @@ return text?{...base,draft:text,generated:true,mode}:fallback;
  }catch{return {...fallback,warning:'Servicio de IA no disponible; se usó el borrador local con la misma personalidad.'}}
 }
 async function handler(req,res){const u=new URL(req.url||'/', 'http://localhost');try{
+if(req.method==='GET'&&u.pathname==='/healthz')return send(res,200,{ok:true});
 // PC4-DNI-PARCHE-AUTONOMO-V4: reemplaza los autoresolvedores antiguos si existen.
 if(req.method==='GET'&&u.pathname==='/api/patients/name-by-dni'){
  const dni=cleanDni(u.searchParams.get('dni'));
@@ -297,5 +317,12 @@ if(p.includes('\\')||p.includes('\0')||p.split('/').includes('..'))return send(r
 if(p==='/')p='/index.html';const file=path.resolve(pub,'.'+p);if(!file.startsWith(pub+path.sep))return send(res,403,{error:'Ruta prohibida'});
 try{const b=await fs.readFile(file);res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','x-content-type-options':'nosniff'});return res.end(req.method==='HEAD'?'':b)}catch{return send(res,404,{error:'Archivo no encontrado'})}
 }catch(e){if(!res.headersSent)send(res,e.message==='invalid JSON'?400:500,{error:'Operación no completada'});}}
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){http.createServer(handler).listen(Number(process.env.PORT||4173),'127.0.0.1',()=>console.log('TriageVoz Rural DEMO http://127.0.0.1:'+(process.env.PORT||4173)))}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const port=Number(process.env.PORT||4173);
+ const host=process.env.HOST||(pc4Cloud?'0.0.0.0':'127.0.0.1');
+ if(!Number.isInteger(port)||port<1||port>65535)throw new Error('PORT inválido');
+ const server=http.createServer(handler);
+ server.listen(port,host,()=>console.log('TriageVoz Rural escuchando en http://'+host+':'+port+' (SQLite: '+pc4DbFile+')'));
+ process.once('SIGTERM',()=>server.close(()=>{sqliteStore?.close();process.exit(0)}));
+}
 export {handler,localSummary};

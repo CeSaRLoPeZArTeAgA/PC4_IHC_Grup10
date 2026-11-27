@@ -1,0 +1,11 @@
+# Configurar en Railway > Servicio > Variables (NO subir contraseñas a GitHub):
+# RAILWAY_ENVIRONMENT y RAILWAY_VOLUME_MOUNT_PATH son proporcionadas por Railway.
+# PORT lo proporciona Railway; no hace falta definirlo.
+HOST=0.0.0.0
+RAILPACK_NODE_VERSION=24
+SEED_DEMO_CASES=0
+PC4_DOCTOR_PASSWORD=REEMPLAZAR_POR_CLAVE_ALEATORIA_LARGA
+# SQLITE_FILE se omite: el servidor lo elige automáticamente dentro del volumen.
+# Opcional: API keys SOLO desde variables privadas de Railway, nunca en el repositorio.
+# GROQ_API_KEY=
+# GEMINI_API_KEY=
