@@ -508,3 +508,23 @@ body.high #welcome .home-accessibility-option:hover{background:#343434!important
 body.high #welcome .home-accessibility-option:has(input:checked){border-color:#ffd15a!important}
 body.high #welcome .home-accessibility-option input{accent-color:#ffca42}
 /* PC4-ACC-GLOBAL-END */
+
+/* PC4-CANCELAR-TRIAJE-CSS */
+/* No aparece Regresar sobre los formularios del paciente. */
+body[data-screen="identity"] #globalBack,
+body[data-screen="options"] #globalBack,
+body[data-screen="form"] #globalBack,
+body[data-screen="voice"] #globalBack {display:none!important}
+/* El botón Cancelar queda después del contenido, no junto al título. */
+.triage-cancel{
+ display:block;width:min(100%,370px);margin:26px auto 0;
+ min-height:52px;padding:12px 18px;
+ background:transparent;color:#9e3434;border:1.5px solid #aa5151;
+ border-radius:10px;font-size:1rem;font-weight:750;
+}
+.triage-cancel:hover{background:#fff0f0;border-color:#922525}
+.triage-cancel[hidden]{display:none!important}
+body.high .triage-cancel{background:#1d1d1d!important;color:#fff!important;border-color:#ffb4b4!important}
+body.high .triage-cancel:hover{background:#353535!important}
+body[data-screen="form"]:has(#p5:not([hidden])) #cancelarPaciente,
+body[data-screen="voice"]:has(.voice-receipt:not([hidden])) #cancelarPaciente{display:none!important}

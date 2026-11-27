@@ -16,6 +16,39 @@ main.prepend(review);main.prepend(doctorLogin);main.prepend(choice);main.prepend
 const back=document.createElement('button');back.id='globalBack';back.type='button';back.className='global-back';back.textContent='← Regresar';main.prepend(back);
 const caseFinish=document.createElement('button');caseFinish.id='caseFinish';caseFinish.type='button';caseFinish.className='case-finish';caseFinish.textContent='Culminar triaje';
 get('p5').append(caseFinish);
+// PC4-CANCELAR-TRIAJE-LOCAL
+// Los pacientes pueden descartar el triaje sin crear un registro en SQLite.
+function crearBotonCancelar(id,container){
+ const boton=document.createElement('button');
+ boton.id=id;boton.type='button';boton.className='triage-cancel';
+ boton.textContent='Cancelar triaje';boton.addEventListener('click',cancelarTriaje);
+ container.append(boton);return boton;
+}
+const cancelarIdentidad=crearBotonCancelar('cancelarIdentidad',identity);
+const cancelarOpciones=crearBotonCancelar('cancelarOpciones',choice);
+const cancelarPaciente=crearBotonCancelar('cancelarPaciente',get('patient'));
+function sincronizarCancelacion(pantalla=page){
+ const enviadoEnFormulario=pantalla==='form' && !get('p5').hidden;
+ const enviadoPorVoz=pantalla==='voice' && document.querySelector('.voice-receipt')?.hidden===false;
+ cancelarPaciente.hidden=!['form','voice'].includes(pantalla)||enviadoEnFormulario||enviadoPorVoz;
+}
+window.triageSyncPatientCancel=sincronizarCancelacion;
+function cancelarTriaje(){
+ if(!['identity','options','form','voice'].includes(page))return;
+ if(page==='form'&&!get('p5').hidden)return; // un triaje enviado no se borra
+ if(page==='voice'&&window.triageVoiceCanCancel?.()===false){
+  alert('La entrevista está procesando una respuesta. Finaliza esa operación antes de cancelar.');return;
+ }
+ if(!window.confirm('¿Cancelar este triaje? Se descartarán el DNI, nombre, respuestas y borradores no enviados.'))return;
+ window.triageVoiceReset?.();
+ window.triageResetPatientDraft?.();
+ get('patientIdForm').reset();
+ get('patientIdError').textContent='';
+ patientIdentity=null;
+ localStorage.removeItem('triagevoz_borrador_ficticio');
+ render('welcome');
+}
+
 caseFinish.onclick=()=>{get('restart').click();render('welcome')};
 let page='welcome';
 let patientIdentity=null;
@@ -71,8 +104,9 @@ function render(next){
  if(next==='welcome')patientIdentity=null;
  if(page==='voice'&&next!=='voice')window.triageVoiceStop?.();
  page=next;document.body.dataset.screen=next;
+  sincronizarCancelacion(next);
  for(const [el,screen] of [[home,'welcome'],[identity,'identity'],[choice,'options'],[doctorLogin,'doctor-login'],[review,'review']])el.hidden=next!==screen;
- get('globalBack').hidden=next==='welcome';
+ get('globalBack').hidden=next==='welcome'||['identity','options','form','voice'].includes(next);
  get('patient').hidden=!['voice','form'].includes(next);
  get('doctor').hidden=next!=='doctor';
  if(next==='doctor')get('refreshRooms')?.click();

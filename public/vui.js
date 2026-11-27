@@ -74,7 +74,7 @@ async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'c
 function append(role,text){messages.querySelector('.vui-empty')?.remove();const div=document.createElement('div');div.className='vui-bubble '+(role==='patient'?'from-patient':'from-assistant');const small=document.createElement('small');small.textContent=role==='patient'?'Tú':'TriageVoz';const p=document.createElement('p');p.textContent=text;div.append(small,p);messages.append(div);messages.scrollTop=messages.scrollHeight}
 function lang(){return el('language').value==='qu'?'qu':'es'}
 function speechRate(){const p=personaPanel.get().personality.paciencia;return p>=7?0.89:p>=4?0.97:1.07}
-function renderResult(data){session=data.session;slots=data.slots||{};window.triageVoiceVisualUpdate(slots);append('assistant',data.reply);el('vuiProgress').textContent=`Pregunta ${Math.min(data.index+1,4)} de 4 · ${data.mode}`;voiceFinish.hidden=!data.caseCode;if(data.caseCode){voiceReceipt.hidden=false;voiceReceipt.replaceChildren();const label=document.createElement('p');label.textContent='Caso registrado. Guarda este código para consultar la respuesta médica:';const strong=document.createElement('strong');strong.textContent=data.caseCode;const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar código';copy.onclick=()=>navigator.clipboard?.writeText(data.caseCode);const review=document.createElement('button');review.type='button';review.textContent='Consultar mi caso';review.onclick=()=>window.triageNavigate?.('review',data.caseCode);voiceReceipt.append(label,strong,copy,review);notice('Tu entrevista fue confirmada y guardada. La IA te comunica el código en voz si está activada.');disableVoiceAfterReply=true;}else if(data.route==='confirmacion')notice('No se pudo verificar el registro; intenta nuevamente.');if(data.ended){voiceEnabled=false;el('vuiMic').textContent='🎙 Activar voz';status('Entrevista detenida')}else status('Esperando respuesta')}
+function renderResult(data){session=data.session;slots=data.slots||{};window.triageVoiceVisualUpdate(slots);append('assistant',data.reply);el('vuiProgress').textContent=`Pregunta ${Math.min(data.index+1,4)} de 4 · ${data.mode}`;voiceFinish.hidden=!data.caseCode;if(data.caseCode){voiceReceipt.hidden=false;window.triageSyncPatientCancel?.();voiceReceipt.replaceChildren();const label=document.createElement('p');label.textContent='Caso registrado. Guarda este código para consultar la respuesta médica:';const strong=document.createElement('strong');strong.textContent=data.caseCode;const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar código';copy.onclick=()=>navigator.clipboard?.writeText(data.caseCode);const review=document.createElement('button');review.type='button';review.textContent='Consultar mi caso';review.onclick=()=>window.triageNavigate?.('review',data.caseCode);voiceReceipt.append(label,strong,copy,review);notice('Tu entrevista fue confirmada y guardada. La IA te comunica el código en voz si está activada.');disableVoiceAfterReply=true;}else if(data.route==='confirmacion')notice('No se pudo verificar el registro; intenta nuevamente.');if(data.ended){voiceEnabled=false;el('vuiMic').textContent='🎙 Activar voz';status('Entrevista detenida')}else status('Esperando respuesta')}
 let disableVoiceAfterReply=false;
 async function start(){
   if(busy)return;busy=true;status('Iniciando');messages.replaceChildren();
@@ -160,4 +160,19 @@ el('vuiSend').onclick=()=>send(el('vuiInput').value);
 el('vuiInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send(el('vuiInput').value)}});
 el('vuiMic').onclick=()=>voiceEnabled?disableVoice():enableVoice();
 window.triageVoiceStop=()=>{if(voiceEnabled)disableVoice()};
+// PC4-REINICIO-VOZ-POR-CANCELACION
+// Se bloquea la cancelación durante solicitudes pendientes para no interrumpir un guardado.
+window.triageVoiceCanCancel=()=>!busy&&voiceReceipt.hidden;
+window.triageVoiceReset=()=>{
+ disableVoice();
+ session='';slots={};voiceRegion='';disableVoiceAfterReply=false;
+ paintBody();voiceFinish.hidden=true;voiceReceipt.hidden=true;
+ el('vuiInput').value='';el('vuiProgress').textContent='';
+ el('vuiSend').disabled=true;el('vuiMic').disabled=true;
+ messages.replaceChildren();
+ const texto=document.createElement('p');texto.className='vui-empty';
+ texto.textContent='Pulsa «Iniciar» para comenzar la entrevista.';messages.append(texto);
+ status('Sin iniciar');
+};
+
 el('language').addEventListener('change',()=>{if(voiceEnabled)disableVoice();session='';el('vuiStart').textContent='Iniciar en '+(lang()==='qu'?'quechua':'español');el('vuiSend').disabled=true;el('vuiMic').disabled=true;notice(lang()==='qu'?'Quechua sureño experimental: requiere Gemini para audio. Texto y respuestas asistidas disponibles; comprueba toda transcripción.':'Español: puedes conversar por voz con Groq configurado o por texto.');});

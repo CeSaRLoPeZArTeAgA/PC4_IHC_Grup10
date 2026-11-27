@@ -325,6 +325,23 @@ $('send').onclick=async()=>{
 };
 async function refresh(){if(!sent)return;try{sent=await api('/api/cases/by-code?code='+encodeURIComponent(sent.code));$('receipt').textContent=sent.replies?.length?'🟢 Atendido: hay una respuesta del personal de salud.':'🟡 Triaje registrado: en espera de respuesta del personal de salud.';$('doctorResponse').replaceChildren();for(const r of sent.replies||[]){const p=document.createElement('p');p.className='confirm';p.textContent=r.author+': '+r.message;$('doctorResponse').append(p)}}catch(e){$('receipt').textContent='No es posible consultar el estado del caso: '+e.message}}
 $('refresh').onclick=refresh;$('restart').onclick=()=>{localStorage.removeItem('triagevoz_ultimo_caso_demo');session={alias:'Paciente de prueba',region:'',answers:{motivo:'',inicio:'',intensidad:'',adicionales:''},summary:'',priority:''};sent=null;$('region').value='';$('doctorResponse').replaceChildren();$('result').hidden=true;show(0)};
+// PC4-RESET-BORRADOR-LOCAL
+window.triageResetPatientDraft=()=>{
+  clearTimeout(questionTimer);
+  $('restart').click();
+  question=0;
+  $('alias').value='Paciente de prueba';
+  $('answer').value='';
+  $('answerError').textContent='';
+  $('summaryText').textContent='';
+  $('summaryMode').textContent='';
+  $('code').textContent='';
+  $('delivery').textContent='';
+  $('receipt').textContent='';
+  $('review').replaceChildren();
+  $('vuiInput').value='';
+  localStorage.removeItem('triagevoz_borrador_ficticio');
+};
 // PC4: bandeja médica dividida y detalle de un caso como pantalla independiente.
 let doctorCase=null;
 let doctorLoadSeq=0;

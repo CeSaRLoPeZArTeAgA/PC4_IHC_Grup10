@@ -39,6 +39,7 @@ export const QUECHUA = {
   '← Regresar':'← Kutiy',
   'Regresar':'Kutiy',
   'Culminar triaje':'Triajeta tukuy',
+  'Cancelar triaje':'Triajeta saqiy',
   'IDENTIFICACIÓN DEL PACIENTE':'UNQUQ RUNAPA RIQSICHIKUYNIN',
   'Antes de comenzar el triaje':'Triajeta manaraq qallarispa',
   'Ingrese datos del paciente que pasara Triaje':'Triajeman yaykunanpaq runapa willakuyninta qillqay.',
