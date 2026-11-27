@@ -44,6 +44,7 @@ export const QUECHUA = {
   'Antes de comenzar el triaje':'Triajeta manaraq qallarispa',
   'Ingrese datos del paciente que pasara Triaje':'Triajeman yaykunanpaq runapa willakuyninta qillqay.',
   'DNI (8 dígitos)':'DNI (8 yupay)',
+  'Nombres registrados para este DNI':'Kay DNIpaq ñawpaq qillqachasqa sutikuna',
   'Nombre completo':'Hunt’asqa suti',
   'Continuar al triaje':'Triajeta qatiy',
   'Para esta demostración utiliza DNI y nombre ficticios. No ingreses datos personales reales.':'Kay yantaypaq mana chiqaq sutita, DNI yupaytapas churay. Ama kikinpa willakuyniykita churaychu.',
@@ -429,6 +430,12 @@ export const QUECHUA = {
   'Modelo no disponible':'Modeloqa manam kanchu',
   'Servicio de transcripción no disponible':'Rimayta qillqaman tikraq yanapaq manam kanchu',
   'La síntesis de voz en quechua no está disponible para este modelo':'Kay modelopi qhichwa rimayqa manam kanchu',
+
+  // PC4-DNI-PARCHE-AUTONOMO-V4
+  'Nombre recuperado automáticamente de la base de datos.':'Sutiqa waqaychasqa willakuymanta kikinmanta apamusqañam.',
+  'Se encontraron nombres diferentes asociados a este DNI. Se recuperó el primer nombre histórico; solicita una corrección administrativa si corresponde.':'Kay DNIwan hukniray sutikuna qillqachasqa. Ñawpaq suti apamusqa; pantay kaptinqa allinchayta mañakuy.',
+  'Consultando nombre registrado…':'Qillqachasqa sutita maskachkan…',
+  'No se pudo recuperar el nombre. Verifica el DNI antes de continuar.':'Sutita manam apamuyta atikunchu. DNI yupayta chiqaqchay.',
 
 };
 

@@ -548,3 +548,25 @@ body.high #patientIdError[role=alert],body.high #doctorLoginError[role=alert],bo
 [aria-invalid="true"]{border-color:#ad3333!important;outline:2px solid #c95d5d!important;outline-offset:2px}
 body.high [aria-invalid="true"]{border-color:#ffcf77!important;outline-color:#ffcf77!important}
 @media(max-width:520px){.pc4-app-dialog{padding:18px}.pc4-dialog-actions button{flex:1}}
+
+/* PC4-AUTOCOMPLETADO-DNI-MAYUSCULAS-V1: lista accesible de nombres del mismo DNI. */
+.patient-name-autocomplete{position:relative;text-align:left}
+.patient-name-suggestions{position:absolute;z-index:35;left:0;right:0;top:calc(100% - 3px);max-height:220px;overflow:auto;background:#fff;border:2px solid #0b7086;border-radius:0 0 12px 12px;box-shadow:0 12px 22px #123c4d33;padding:5px;text-align:left}
+.patient-name-suggestions[hidden]{display:none!important}
+.patient-name-option{display:block;width:100%;min-height:44px;margin:0;padding:11px 13px;text-align:left;border:0;border-radius:7px;background:transparent;color:#0d4053;font:inherit;font-weight:650;cursor:pointer;overflow-wrap:anywhere}
+.patient-name-option::before{content:'› ';color:#087b92;font-weight:800}
+.patient-name-option:hover,.patient-name-option[aria-selected="true"]{background:#e4f4f8;color:#073c4e}
+body.high .patient-name-suggestions{background:#141414!important;border-color:#f5c25e!important;box-shadow:0 13px 25px #000b}
+body.high .patient-name-option{background:#141414!important;color:#fff!important;border-color:transparent!important}
+body.high .patient-name-option::before{color:#ffd36d}
+body.high .patient-name-option:hover,body.high .patient-name-option[aria-selected="true"]{background:#383838!important;color:#fff!important}
+body.large .patient-name-option{font-size:1rem}
+
+/* PC4-DNI-PARCHE-AUTONOMO-V4: alto contraste del resumen y nombre recuperado por DNI. */
+body.high .note,html.high .note{background:#252525!important;color:#fff!important;border:1px solid #efc25a!important}
+body.high .note *,html.high .note *{color:inherit!important}
+.patient-name-dni-status{margin:9px 0 12px;font-size:.85rem;color:#0b6172;text-align:left;line-height:1.45}
+.patient-name-dni-status[hidden]{display:none!important}
+body.high .patient-name-dni-status{color:#ffe3a5!important}
+#patientFullName[readonly]{background:#eaf6f0!important;color:#163e31!important;border-color:#18734d!important}
+body.high #patientFullName[readonly]{background:#1c3026!important;color:#fff!important;border:2px solid #f2c35a!important}

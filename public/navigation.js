@@ -1,11 +1,12 @@
 // Navegación PC4: cada ingreso a revisión reinicia la consulta y cada acceso médico exige login.
 import {mountPersonalityPanel} from './personality-ui.js';
+import {mountPatientNameAutocomplete} from './name-autocomplete.js'; // PC4-AUTOCOMPLETADO-DNI-MAYUSCULAS-V1
 const get=id=>document.getElementById(id);
 const main=document.querySelector('main');
 const home=document.createElement('section');home.id='welcome';home.className='entry-page';
 home.innerHTML=`<div class="entry-symbol" aria-hidden="true">✚</div><p class="eyebrow">UNI · CC451 · PC4</p><h1>TriageVoz Rural</h1><div class="home-language-box"><div class="home-language-icon" aria-hidden="true"><img src="/icono-idiomas-aq.png" alt="" width="58" height="58" loading="eager" decoding="async"></div><label for="homeLanguage">Seleccione el idioma</label><select id="homeLanguage" aria-label="Seleccione el idioma"><option value="es">Español</option><option value="qu">Quechua</option></select></div><div class="home-accessibility" role="group" aria-label="Opciones de accesibilidad"><label class="home-accessibility-option" for="homeContrast"><input id="homeContrast" type="checkbox"> <span>Alto contraste</span></label><label class="home-accessibility-option" for="homeLarge"><input id="homeLarge" type="checkbox"> <span>Texto grande</span></label></div><p class="entry-description">Registra las molestias mediante voz, texto o selección corporal. El profesional de salud revisa el caso.</p><div class="entry-actions"><button id="entryPatient" type="button">Soy paciente</button><button id="entryDoctor" type="button">Personal de salud</button></div><button id="entryReview" type="button" class="entry-review">Revisión de diagnóstico · Consultar mis triajes</button>`;
 const identity=document.createElement('section');identity.id='patientIdentity';identity.className='entry-page';
-identity.innerHTML=`<p class="eyebrow">IDENTIFICACIÓN DEL PACIENTE</p><h1>Antes de comenzar el triaje</h1><p>Ingrese datos del paciente que pasara Triaje</p><form id="patientIdForm" class="identity-form"><label for="patientDni">DNI (8 dígitos)<input id="patientDni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" required placeholder="Ejemplo: 12345678"></label><label for="patientFullName">Nombre completo<input id="patientFullName" maxlength="100" autocomplete="off" required placeholder="Nombres y apellidos"></label><p id="patientIdError" class="form-error" role="alert"></p><button type="submit" class="primary">Continuar al triaje</button></form>`;
+identity.innerHTML=`<p class="eyebrow">IDENTIFICACIÓN DEL PACIENTE</p><h1>Antes de comenzar el triaje</h1><p>Ingrese datos del paciente que pasara Triaje</p><form id="patientIdForm" class="identity-form"><label for="patientDni">DNI (8 dígitos)<input id="patientDni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" required placeholder="Ejemplo: 12345678"></label><div class="patient-name-autocomplete"><label for="patientFullName">Nombre completo<input id="patientFullName" maxlength="100" autocomplete="off" required placeholder="Nombres y apellidos" autocapitalize="characters" spellcheck="false" aria-autocomplete="list" aria-controls="patientNameSuggestions" aria-expanded="false"></label><div id="patientNameSuggestions" class="patient-name-suggestions" role="listbox" aria-label="Nombres registrados para este DNI" hidden></div></div><p id="patientIdError" class="form-error" role="alert"></p><button type="submit" class="primary">Continuar al triaje</button></form>`;
 const choice=document.createElement('section');choice.id='patientOptions';choice.className='entry-page';
 choice.innerHTML=`<p class="eyebrow">PASO 1 · PREFERENCIAS</p><h1>¿Cómo deseas comunicarte?</h1><p>Elige el idioma y las ayudas que necesites.</p><div class="choice-settings"><label>Idioma <select id="choiceLanguage"><option value="es">Español</option><option value="qu">Quechua sureño (experimental)</option></select></label><label><input type="checkbox" id="choiceContrast"> Alto contraste</label><label><input type="checkbox" id="choiceLarge"> Texto grande</label><label><input type="checkbox" id="choiceSpeak"> Lectura por voz</label></div><div class="mode-choices"><button id="chooseVoice" type="button"><span class="mode-icon">🎙</span><strong>Asistente de voz</strong><small>Habla y observa la zona del cuerpo en una silueta</small></button><button id="chooseForm" type="button"><span class="mode-icon">👤</span><strong>Formulario táctil</strong><small>Selecciona zonas y responde paso a paso</small></button></div><p class="helper">El modo quechua requiere pruebas de voz; siempre puedes responder por escrito.</p>`;
 const doctorLogin=document.createElement('section');doctorLogin.id='doctorLogin';doctorLogin.className='entry-page';
@@ -13,6 +14,7 @@ doctorLogin.innerHTML=`<p class="eyebrow">ACCESO DEL PERSONAL DE SALUD</p><h1>In
 const review=document.createElement('section');review.id='caseReview';review.className='entry-page';
 review.innerHTML=`<p class="eyebrow">HISTORIAL DE PRE-TRIAJE</p><h1>Revisión de diagnóstico</h1><p>Ingresa el DNI usado al registrar tus triajes para consultar sus estados y respuestas.</p><form id="reviewForm" class="identity-form"><label for="reviewDni">DNI (8 dígitos)<input id="reviewDni" maxlength="8" inputmode="numeric" pattern="[0-9]{8}" placeholder="Ingres DNI" autocomplete="off" required></label><button type="submit" id="reviewSearch" class="primary">Consultar triajes</button></form><p id="reviewStatus" role="status" aria-live="polite"></p><div id="reviewList" class="review-list" aria-live="polite"></div>`;
 main.prepend(review);main.prepend(doctorLogin);main.prepend(choice);main.prepend(identity);main.prepend(home);
+mountPatientNameAutocomplete();
 const back=document.createElement('button');back.id='globalBack';back.type='button';back.className='global-back';back.textContent='← Regresar';main.prepend(back);
 const caseFinish=document.createElement('button');caseFinish.id='caseFinish';caseFinish.type='button';caseFinish.className='case-finish';caseFinish.textContent='Culminar triaje';
 get('p5').append(caseFinish);
@@ -102,6 +104,7 @@ function render(next){
  if(page==='review'&&next!=='review'||next==='review'&&page!=='review')resetReview();
  if(['doctor','doctor-login'].includes(page)&&!['doctor','doctor-login'].includes(next))closeDoctorSession();
  if(next==='welcome')patientIdentity=null;
+  if(next==='welcome')window.triageAutocompleteReset?.();
  if(page==='voice'&&next!=='voice')window.triageVoiceStop?.();
  page=next;document.body.dataset.screen=next;
   sincronizarCancelacion(next);
@@ -133,7 +136,7 @@ for(const [homeId,settingId] of [['homeContrast','contrast'],['homeLarge','large
 syncHomeAccessibility();
 get('entryPatient').onclick=()=>render('identity');
 get('patientIdForm').onsubmit=e=>{
- e.preventDefault();const dni=get('patientDni').value.trim(),nombre=get('patientFullName').value.trim();
+ e.preventDefault();const dni=get('patientDni').value.trim(),nombre=get('patientFullName').value.trim().toLocaleUpperCase('es-PE');get('patientFullName').value=nombre;
  if(!/^\d{8}$/.test(dni)||!/^[\p{L}][\p{L}\p{M} .'-]{2,99}$/u.test(nombre)){get('patientIdError').textContent='Ingresa un DNI de 8 dígitos y un nombre válido.';return}
  patientIdentity={dni,nombre};get('patientIdError').textContent='';get('alias').value=nombre.slice(0,35);
  render('options');

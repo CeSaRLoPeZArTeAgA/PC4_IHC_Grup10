@@ -53,6 +53,22 @@ const cleanDni=value=>str(value,16);
 const validDni=value=>/^\d{8}$/.test(value);
 const validNombre=value=>/^[\p{L}][\p{L}\p{M} .'-]{2,99}$/u.test(value);
 // La búsqueda por DNI solo satisface la DEMO; un DNI no es un factor de autenticación.
+// PC4-DNI-PARCHE-AUTONOMO-V4: identidad de demostración determinada por el primer caso cronológico.
+const pc4NormalizeName=value=>String(value??'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleUpperCase('es-PE');
+function pc4IdentityForDni(dni){
+ const rows=cases.map((c,i)=>({c,i}))
+   .filter(({c})=>c.dni===dni&&pc4NormalizeName(c.nombre))
+   .sort((a,b)=>{
+     const t=v=>{const x=Date.parse(v?.createdAt||'');return Number.isFinite(x)?x:Number.MAX_SAFE_INTEGER};
+     return t(a.c)-t(b.c)||a.i-b.i;
+   });
+ const nombres=[...new Set(rows.map(({c})=>pc4NormalizeName(c.nombre)))];
+ return {nombre:nombres[0]||null,multiple:nombres.length>1,nombres};
+}
+function pc4IdentityConflict(dni,nombre){
+ const canonical=pc4IdentityForDni(dni).nombre;
+ return canonical!==null&&canonical!==pc4NormalizeName(nombre);
+}
 const doctorSessions=new Map();
 const loginAttempts=new Map();
 const fallbackDoctors=['Dra. Ana Quispe','Dr. Luis Rojas','Dra. María Huamán','Dr. Carlos Medina'].map((nombre,i)=>({id:i+1,nombre}));
@@ -150,12 +166,21 @@ return text?{...base,draft:text,generated:true,mode}:fallback;
  }catch{return {...fallback,warning:'Servicio de IA no disponible; se usó el borrador local con la misma personalidad.'}}
 }
 async function handler(req,res){const u=new URL(req.url||'/', 'http://localhost');try{
+// PC4-DNI-PARCHE-AUTONOMO-V4: reemplaza los autoresolvedores antiguos si existen.
+if(req.method==='GET'&&u.pathname==='/api/patients/name-by-dni'){
+ const dni=cleanDni(u.searchParams.get('dni'));
+ if(!validDni(dni))return send(res,422,{error:'DNI inválido'});
+ const {nombre,multiple,nombres}=pc4IdentityForDni(dni);
+ return send(res,200,{nombre,multiple,nombres});
+}
+
 if(req.method==='GET'&&u.pathname==='/api/gemini/models'){
  const result=await listGeminiModels(process.env.GEMINI_API_KEY);
  return send(res,200,{...result,configured:!!process.env.GEMINI_API_KEY,selectedAudioModel:process.env.GEMINI_AUDIO_MODEL||process.env.GEMINI_MODEL||'gemini-3.8-flash'});
 }
 if(req.method==='POST'&&u.pathname==='/api/assistant/start'){
  const b=await read(req),dni=cleanDni(b.patient?.dni),nombre=str(b.patient?.nombre,100);
+ if(validDni(dni)&&pc4IdentityConflict(dni,nombre))return send(res,409,{error:'Este DNI ya tiene un nombre asociado. Utiliza el nombre recuperado del historial.'});
  if(!validDni(dni)||!validNombre(nombre))return send(res,422,{error:'Registra un DNI de 8 dígitos y el nombre del paciente antes del triaje.'});
  return send(res,200,newSession(b.lang,b.persona,b.personality,{dni,nombre}));
 }
@@ -166,6 +191,7 @@ if(req.method==='POST'&&u.pathname==='/api/assistant/reply'){
   if(s){
    if(!s.caseCode){
     if(!validDni(s.patient?.dni)||!validNombre(s.patient?.nombre))return send(res,422,{error:'La sesión de voz no tiene paciente identificado. Vuelve a iniciar el triaje.'});
+    if(validDni(s.patient?.dni)&&pc4IdentityConflict(s.patient.dni,s.patient.nombre))return send(res,409,{error:'Este DNI ya tiene un nombre asociado. Utiliza el nombre recuperado del historial.'});
     const obj=clean({alias:s.patient.nombre,dni:s.patient.dni,nombre:s.patient.nombre,region:b.region,answers:s.slots});obj.summary=localSummary(obj).summary;
     const rec={id:crypto.randomUUID(),code:crypto.randomBytes(6).toString('hex').toUpperCase(),...obj,status:'enviado',createdAt:new Date().toISOString(),ackAt:null,replies:[]};
     cases.push(rec);s.caseCode=rec.code;await save();
@@ -216,6 +242,19 @@ if(req.method==='POST'&&u.pathname==='/api/doctor/logout'){
  if(token)doctorSessions.delete(token);
  setAuthCookie(res,'',0);return send(res,200,{ok:true});
 }
+// PC4-AUTOCOMPLETADO-DNI-MAYUSCULAS-V1
+// Sugerencias acotadas al DNI completo: nunca se enumeran otros pacientes.
+// Esta funcionalidad es solo para la demostración con registros ficticios.
+if(req.method==='GET'&&u.pathname==='/api/patients/name-suggestions'){
+ const dni=cleanDni(u.searchParams.get('dni'));
+ const q=str(u.searchParams.get('q'),70).toLocaleUpperCase('es-PE');
+ if(!validDni(dni))return send(res,422,{error:'DNI inválido'});
+ if(q.length<2||q.length>60||!/^[\p{L}\p{M} .'-]+$/u.test(q))return send(res,200,[]);
+ const rows=sqliteStore?sqliteStore.listPatientNamesForDni(dni).map(nombre=>({nombre})):cases.filter(c=>c.dni===dni);
+ const names=[...new Set(rows.map(c=>String(c.nombre||'').trim().toLocaleUpperCase('es-PE'))
+  .filter(n=>n&&n.startsWith(q)))].sort((a,b)=>a.localeCompare(b,'es-PE')).slice(0,8);
+ return send(res,200,names);
+}
 if(req.method==='GET'&&u.pathname==='/api/cases/by-dni'){
  const dni=cleanDni(u.searchParams.get('dni'));
  if(!validDni(dni))return send(res,422,{error:'El DNI debe tener exactamente 8 dígitos.'});
@@ -231,7 +270,7 @@ if(req.method==='POST'&&u.pathname==='/api/doctor/cases/identity'){
 if(req.method==='GET'&&u.pathname==='/api/health')return send(res,200,{ok:true,cases:cases.length,model:process.env.GEMINI_API_KEY?'remoto-configurado':'simulacion',storage:sqliteStore?'sqlite':'json'});
 if(req.method==='GET'&&u.pathname==='/api/rooms'){if(!doctorRequired(req,res))return;return send(res,200,cases.slice(-100).reverse().map(c=>({code:c.code,alias:c.alias,dni:c.dni||'',nombre:c.nombre||'',region:c.region||'Zona general',motivo:c.answers?.motivo||'Pre-triaje general',status:c.status,createdAt:c.createdAt,repliesCount:c.replies?.length||0,type:'caso-demo',realtime:false})));}
 if(req.method==='POST'&&u.pathname==='/api/llm')return send(res,200,await summarize(await read(req)));
-if(req.method==='POST'&&u.pathname==='/api/cases'){const obj=clean(await read(req));if(!validDni(obj.dni)||!validNombre(obj.nombre))return send(res,422,{error:'DNI de 8 dígitos y nombre del paciente son obligatorios.'});if(!obj.region&&!obj.answers.motivo)return send(res,422,{error:'Indique la región o motivo'});const rec={id:crypto.randomUUID(),code:crypto.randomBytes(6).toString('hex').toUpperCase(),...obj,status:'enviado',createdAt:new Date().toISOString(),ackAt:null,replies:[]};cases.push(rec);await save();return send(res,201,rec);}
+if(req.method==='POST'&&u.pathname==='/api/cases'){const obj=clean(await read(req));if(validDni(obj.dni)&&pc4IdentityConflict(obj.dni,obj.nombre))return send(res,409,{error:'Este DNI ya tiene un nombre asociado. Utiliza el nombre recuperado del historial.'});if(!validDni(obj.dni)||!validNombre(obj.nombre))return send(res,422,{error:'DNI de 8 dígitos y nombre del paciente son obligatorios.'});if(!obj.region&&!obj.answers.motivo)return send(res,422,{error:'Indique la región o motivo'});const rec={id:crypto.randomUUID(),code:crypto.randomBytes(6).toString('hex').toUpperCase(),...obj,status:'enviado',createdAt:new Date().toISOString(),ackAt:null,replies:[]};cases.push(rec);await save();return send(res,201,rec);}
 if(req.method==='GET'&&u.pathname==='/api/cases/by-code'){const c=byCode(u.searchParams.get('code'));return c?send(res,200,c):send(res,404,{error:'Caso simulado no encontrado'});}
 if(req.method==='POST'&&u.pathname==='/api/doctor/reply-draft'){
  if(!doctorRequired(req,res))return;

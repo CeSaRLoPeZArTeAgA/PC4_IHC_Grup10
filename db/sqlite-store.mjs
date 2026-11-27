@@ -174,6 +174,9 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
         status:c.status,createdAt:c.created_at,repliesCount:c.replies_count,
         attended:c.replies_count>0
       }));
+    // PC4-AUTOCOMPLETADO-RAPIDO-V2: consulta exclusiva de nombres: evita calcular respuestas de triajes.
+    const patientNamesStmt=db.prepare(`SELECT DISTINCT nombre FROM cases WHERE dni=? AND nombre<>'' ORDER BY nombre COLLATE NOCASE LIMIT 100`);
+    const listPatientNamesForDni=dni=>patientNamesStmt.all(String(dni)).map(row=>row.nombre);
     // La identidad del paciente solo se registra en el alta del triaje.
     // La carga de identidades ficticias históricas se realiza por script administrativo
     // con el servidor detenido; el personal de salud no tiene acceso a esa operación.
@@ -196,6 +199,6 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
         db.prepare('INSERT INTO schema_meta(key,value) VALUES(?,?)').run('migration_v1_complete',now());
       });
     }
-    return {readCases,readProfiles,listCasesByDni,listDoctors,verifyDoctor,saveCases,saveProfile,stats,close:()=>db.close(),dbFile};
+    return {readCases,readProfiles,listCasesByDni,listPatientNamesForDni,listDoctors,verifyDoctor,saveCases,saveProfile,stats,close:()=>db.close(),dbFile};
   }catch(e){db.close();throw e;}
 }
