@@ -155,7 +155,7 @@ get('entryPatient').onclick=()=>render('identity');
 get('patientIdForm').onsubmit=e=>{
  e.preventDefault();const dni=get('patientDni').value.trim(),nombre=get('patientFullName').value.normalize('NFC').trim().toLocaleUpperCase('es-PE').toLocaleUpperCase('es-PE');get('patientFullName').value=nombre;
  if(!/^\d{8}$/.test(dni)||!/^[\p{L}][\p{L}\p{M} .'-]{2,99}$/u.test(nombre)){get('patientIdError').textContent='Ingresa un DNI de 8 dígitos y un nombre válido.';return}
- patientIdentity={dni,nombre};get('patientIdError').textContent='';get('alias').value=nombre.slice(0,35);
+ patientIdentity={dni,nombre};get('patientIdError').textContent='';get('alias').value=nombre;
  render('options');
 };
 async function openDoctorLogin(){
