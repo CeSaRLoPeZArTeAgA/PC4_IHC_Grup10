@@ -149,8 +149,8 @@ let questionStartTime=0,questionTimer=null;
 function show(n){
   if(n!==3)clearTimeout(questionTimer);
   step=n;
-  for(let i=0;i<6;i++)$('p'+i).hidden=i!==n;
-  $('stage').textContent=n===5?'Estado de envío':('Paso '+(Math.min(n+1,5))+' de 5');
+  for(const i of [0,1,3,4,5])$('p'+i).hidden=i!==n;
+  $('stage').textContent=n===5?'Estado de envío':('Paso '+({0:1,1:2,3:3,4:4}[n])+' de 4');
   if(n===3)renderQuestion();
   if(n===4)renderReview();
 }
@@ -211,15 +211,8 @@ $('zoneNext').onclick=()=>{
     recordCorrection('Avanzar sin zona seleccionada');
     return;
   }
-  $('confirmRegion').textContent=session.region;
-  show(2);
-  msg('Has señalado '+session.region+'. ¿Es correcto?');
-};
-$('regionOk').onclick=()=>{question=0;show(3)};
-
-$('btnCorrectRegion').onclick=()=>{
-  recordCorrection('Corrección de región anatómica');
-  show(1);
+  question=0;
+  show(3);
 };
 
 document.querySelectorAll('[data-back]').forEach(b=>{
@@ -284,7 +277,7 @@ $('qBack').onclick=()=>{
   clearTimeout(questionTimer);
   recordCorrection('Retroceso en entrevista guiada');
   if($('answer').value.trim())session.answers[keys[question]]=$('answer').value.trim();
-  if(question>0){question--;renderQuestion()}else show(2);
+  if(question>0){question--;renderQuestion()}else show(1);
 };
 
 $('dictate').onclick=()=>dictate($('answer'));

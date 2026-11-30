@@ -133,7 +133,7 @@ function render(next){
  if(next==='form')document.body.classList.remove('form-hidden');
  if(next==='voice')document.body.classList.add('form-hidden');
  if(next==='options')syncToChoice();
- if(next==='form'&&['p0','p1','p2','p3','p4','p5'].every(id=>get(id).hidden))get('p0').hidden=false;
+ if(next==='form'&&['p0','p1','p3','p4','p5'].every(id=>get(id).hidden))get('p0').hidden=false;
  window.scrollTo({top:0,behavior:'instant'});
 }
 // PC4: los controles de Inicio comparten el mismo estado con Preferencias y el formulario.

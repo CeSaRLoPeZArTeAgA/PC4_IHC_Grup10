@@ -623,3 +623,6 @@ body.high #doctor .pc4-case-open:hover{color:#ffe2a2!important}
 /* PC4-MAYUSCULAS-PACIENTE-V1: mostrar siempre los nombres de pacientes en mayúsculas. */
 #patientFullName, #patient #alias, #patient #answer, #patient #vuiInput {text-transform:uppercase}
 #doctor .pc4-case-open, #doctor .room-alias, #doctor #caseDetails dd:first-of-type {text-transform:uppercase!important}
+
+/* PC4: espacio entre nombre y accion de inicio */
+#p0 #begin { margin-top: 16px; }
