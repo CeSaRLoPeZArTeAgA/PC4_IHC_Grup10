@@ -239,6 +239,8 @@ const select=()=>{const z=part.dataset.zone;if(!z)return;$('region').value=z;ses
 part.onclick=select;
 part.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}};
 });
+// PC4-SILENCIO-5S-V1
+// PC4-SILENCIO-5S-V2: reloj acústico independiente del reconocedor
 function dictate(target,button){
  if(guidedSpeaking)return;
  if(guidedRecognition){guidedDictationStop?.();return;}
@@ -246,28 +248,38 @@ function dictate(target,button){
  if(!SR){alert('Este navegador no dispone de dictado. Puedes escribir sin perder información.');return;}
  cancelGuidedHelp();
  const r=new SR();guidedRecognition=r;guidedListening=true;activeControl(button,true);syncGuidedControls();
- r.lang=$('language').value==='qu'?'qu-PE':'es-PE';r.continuous=true;r.interimResults=false;
+ r.lang=$('language').value==='qu'?'qu-PE':'es-PE';r.continuous=true;r.interimResults=true;
  const base=target.id==='region'?'':target.value.trim();
- let silenceTimer=null,maxTimer=null,speakingNow=false,stopping=false;
- const clearSilence=()=>{clearTimeout(silenceTimer);silenceTimer=null;};
- const cleanup=()=>{clearSilence();clearTimeout(maxTimer);};guidedDictationCleanup=cleanup;
- const stop=()=>{if(guidedRecognition!==r||stopping)return;stopping=true;cleanup();try{r.stop()}catch{finish()}};
- guidedDictationStop=stop;
- const waitForSilence=()=>{clearSilence();if(!stopping)silenceTimer=setTimeout(stop,GUIDED_SILENCE_MS);};
- const finish=()=>{cleanup();if(guidedRecognition!==r)return;guidedRecognition=null;guidedDictationCleanup=null;guidedDictationStop=null;guidedListening=false;activeControl(button,false);syncGuidedControls();armGuidedHelp();};
- r.onstart=()=>{if(guidedRecognition!==r)return;activeControl(button,true);};
- r.onspeechstart=()=>{if(guidedRecognition!==r)return;speakingNow=true;clearSilence();};
- r.onspeechend=()=>{if(guidedRecognition!==r)return;speakingNow=false;waitForSilence();};
- r.onresult=e=>{
-  if(guidedRecognition!==r)return;
-  const transcript=Array.from(e.results).filter(res=>res.isFinal).map(res=>res[0].transcript).join(' ').trim();
-  if(!transcript)return;
-  target.value=[base,transcript].filter(Boolean).join(' ');target.dispatchEvent(new Event('input',{bubbles:true}));
-  if(!speakingNow)waitForSilence();
- };
- r.onend=finish;
- r.onerror=e=>{if(guidedRecognition!==r)return;finish();if(!['aborted','no-speech'].includes(e.error)){recordCorrection('Dictado por voz con error o cancelado');alert('El dictado no fue reconocido. Puedes continuar por escrito.');}};
- try{r.start();maxTimer=setTimeout(stop,GUIDED_MAX_DICTATION_MS);}catch{finish();alert('No fue posible iniciar el micrófono. Usa el teclado.');}
+ let stream=null,ctx=null,source=null,interval=null,maxTimer=null,fallback=null;
+ let heard=false,lastSound=0,acoustic=false,ended=false,closed=false,recognitionText='';
+ const current=()=>guidedRecognition===r&&!closed;
+ const cleanup=()=>{clearInterval(interval);clearTimeout(maxTimer);clearTimeout(fallback);stream?.getTracks().forEach(t=>t.stop());try{source?.disconnect()}catch{}if(ctx)ctx.close().catch(()=>{});};
+ guidedDictationCleanup=cleanup;
+ const finish=()=>{if(!current())return;closed=true;cleanup();guidedRecognition=null;guidedDictationCleanup=null;guidedDictationStop=null;guidedListening=false;activeControl(button,false);syncGuidedControls();armGuidedHelp();if(!ended){try{r.abort()}catch{}}};
+ guidedDictationStop=finish;
+ const fallbackSilence=()=>{if(acoustic||!current())return;clearTimeout(fallback);fallback=setTimeout(finish,GUIDED_SILENCE_MS);};
+ r.onspeechstart=()=>{if(!current()||acoustic)return;clearTimeout(fallback);};
+ r.onspeechend=fallbackSilence;
+ r.onresult=e=>{if(!current())return;recognitionText=Array.from(e.results).map(res=>res[0].transcript).join(' ').trim();if(recognitionText){target.value=[base,recognitionText].filter(Boolean).join(' ');target.dispatchEvent(new Event('input',{bubbles:true}));}if(!acoustic&&!fallback)fallbackSilence();};
+ r.onend=()=>{ended=true;if(current()&&!acoustic&&!fallback)fallbackSilence();};
+ r.onerror=e=>{ended=true;if(!current())return;if(!['aborted','no-speech'].includes(e.error)){finish();alert('El dictado no fue reconocido. Puedes continuar por escrito.');}else if(!acoustic&&!fallback)fallbackSilence();};
+ // El reloj de silencio no depende de onspeechend, onresult ni onend.
+ async function monitorAudio(){
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(!AC||!navigator.mediaDevices?.getUserMedia)throw Error('Audio no disponible');
+   const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+   if(!current()){s.getTracks().forEach(t=>t.stop());return;}
+   stream=s;ctx=new AC();await ctx.resume();if(!current())return;
+   source=ctx.createMediaStreamSource(stream);const analyser=ctx.createAnalyser();analyser.fftSize=1024;source.connect(analyser);
+   const samples=new Float32Array(analyser.fftSize);acoustic=true;clearTimeout(fallback);fallback=null;
+   interval=setInterval(()=>{if(!current())return;analyser.getFloatTimeDomainData(samples);let sum=0;for(const v of samples)sum+=v*v;const rms=Math.sqrt(sum/samples.length);const now=performance.now();
+    if(rms>=0.012){heard=true;lastSound=now;}
+    else if(heard&&now-lastSound>=GUIDED_SILENCE_MS-50)finish();
+   },50);
+  }catch(e){if(current()){stream?.getTracks().forEach(t=>t.stop());if(ctx)ctx.close().catch(()=>{});acoustic=false;console.warn('PC4: detección acústica no disponible; usando eventos del navegador.',e);if(ended||recognitionText)fallbackSilence();}}
+ }
+ try{r.start();maxTimer=setTimeout(finish,GUIDED_MAX_DICTATION_MS);void monitorAudio();}catch{finish();alert('No fue posible iniciar el micrófono. Usa el teclado.');}
 }
 document.querySelectorAll('[data-saytarget]').forEach(b=>b.onclick=()=>dictate($(b.dataset.saytarget),b));
 $('answer').addEventListener('input',()=>{syncGuidedControls();armGuidedHelp();});
