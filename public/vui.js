@@ -22,6 +22,7 @@ el('persona').addEventListener('change',e=>{if(e.isTrusted&&PERSONALITY_PRESETS[
 window.triagePersonality=()=>personaPanel.get();
 window.triageSetPersonality=(p,preset)=>{personaPanel.set(normalizePersonality(p,preset),{silent:true});el('persona').value=personaPanel.get().preset};
 function personalityPayload(){const {personality,preset}=personaPanel.get();return {persona:preset,personality}}
+let voiceRequest=0,voicePending=false,voicePreferred=true;
 let session='',slots={},busy=false,voiceEnabled=false,micStream=null,ctx=null,recorder=null,monitor=null,source=null,playing=null;
 const messages=el('vuiMessages');
 // Avatar fotográfico: animación activada durante la reproducción real de la voz.
@@ -70,19 +71,20 @@ paintBody();
 document.body.classList.add('form-hidden');
 function status(s){el('vuiStatus').textContent=s;if(s==='Escuchando')setAvatarState('listening');else if(['Procesando','Transcribiendo','Iniciando'].includes(s))setAvatarState('thinking');else if(s!=='Respondiendo por voz')setAvatarState('idle')}
 function notice(s){el('vuiNotice').textContent=s}
+function syncMic(){const b=el('vuiMic');b.classList.toggle('mic-active',voiceEnabled);b.setAttribute('aria-pressed',String(voiceEnabled));b.disabled=voicePending;b.textContent=voicePending?'Solicitando permiso…':voiceEnabled?'■ Detener voz':'🎙 Activar voz';}
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'No se pudo completar la solicitud');return data}
 function append(role,text){messages.querySelector('.vui-empty')?.remove();const div=document.createElement('div');div.className='vui-bubble '+(role==='patient'?'from-patient':'from-assistant');const small=document.createElement('small');small.textContent=role==='patient'?'Tú':'TriageVoz';const p=document.createElement('p');p.textContent=text;div.append(small,p);messages.append(div);messages.scrollTop=messages.scrollHeight}
 function lang(){return el('language').value==='qu'?'qu':'es'}
 function speechRate(){const p=personaPanel.get().personality.paciencia;return p>=7?0.89:p>=4?0.97:1.07}
-function renderResult(data){session=data.session;slots=data.slots||{};window.triageVoiceVisualUpdate(slots);append('assistant',data.reply);el('vuiProgress').textContent=`Pregunta ${Math.min(data.index+1,4)} de 4 · ${data.mode}`;voiceFinish.hidden=!data.caseCode;if(data.caseCode){voiceReceipt.hidden=false;window.triageSyncPatientCancel?.();voiceReceipt.replaceChildren();const label=document.createElement('p');label.textContent='Caso registrado. Guarda este código para consultar la respuesta médica:';const strong=document.createElement('strong');strong.textContent=data.caseCode;const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar código';copy.onclick=()=>navigator.clipboard?.writeText(data.caseCode);const review=document.createElement('button');review.type='button';review.textContent='Consultar mi caso';review.onclick=()=>window.triageNavigate?.('review',data.caseCode);voiceReceipt.append(label,strong,copy,review);notice('Tu entrevista fue confirmada y guardada. La IA te comunica el código en voz si está activada.');disableVoiceAfterReply=true;}else if(data.route==='confirmacion')notice('No se pudo verificar el registro; intenta nuevamente.');if(data.ended){voiceEnabled=false;el('vuiMic').textContent='🎙 Activar voz';status('Entrevista detenida')}else status('Esperando respuesta')}
+function renderResult(data){session=data.session;slots=data.slots||{};window.triageVoiceVisualUpdate(slots);append('assistant',data.reply);el('vuiProgress').textContent=`Pregunta ${Math.min(data.index+1,4)} de 4 · ${data.mode}`;voiceFinish.hidden=!data.caseCode;if(data.caseCode){voiceReceipt.hidden=false;window.triageSyncPatientCancel?.();voiceReceipt.replaceChildren();const label=document.createElement('p');label.textContent='Caso registrado. Guarda este código para consultar la respuesta médica:';const strong=document.createElement('strong');strong.textContent=data.caseCode;const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar código';copy.onclick=()=>navigator.clipboard?.writeText(data.caseCode);const review=document.createElement('button');review.type='button';review.textContent='Consultar mi caso';review.onclick=()=>window.triageNavigate?.('review',data.caseCode);voiceReceipt.append(label,strong,copy,review);notice('Tu entrevista fue confirmada y guardada. La IA te comunica el código en voz si está activada.');disableVoiceAfterReply=true;}else if(data.route==='confirmacion')notice('No se pudo verificar el registro; intenta nuevamente.');if(data.ended){disableVoice();status('Entrevista detenida')}else status('Esperando respuesta')}
 let disableVoiceAfterReply=false;
 async function start(){
   if(busy)return;busy=true;status('Iniciando');messages.replaceChildren();
   voiceFinish.hidden=true;
   voiceReceipt.hidden=true;disableVoiceAfterReply=false;
   voiceRegion='';paintBody();
-  try{const data=await post('/api/assistant/start',{lang:lang(),...personalityPayload(),patient:window.triagePatientIdentity?.()});renderResult(data);el('vuiMic').disabled=false;el('vuiSend').disabled=false;await speak(data.reply)}
-  catch(e){status('Error');notice(e.message)}finally{busy=false}
+  try{const data=await post('/api/assistant/start',{lang:lang(),...personalityPayload(),patient:window.triagePatientIdentity?.()});renderResult(data);syncMic();el('vuiSend').disabled=false;await speak(data.reply)}
+  catch(e){status('Error');notice(e.message)}finally{busy=false;if(voiceEnabled&&session)listen()}
 }
 async function send(value){
   const text=String(value||'').trim();if(!text||busy||!session)return;
@@ -114,17 +116,18 @@ function stopRecording(){
   try{source?.disconnect()}catch{}source=null;
 }
 async function enableVoice(){
+  if(voiceEnabled||voicePending)return;const request=++voiceRequest;voicePending=true;syncMic();
   try{
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Este navegador no permite capturar audio.');
-    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});if(request!==voiceRequest){stream.getTracks().forEach(t=>t.stop());return;}micStream=stream;
     ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
-    voiceEnabled=true;el('vuiMic').textContent='■ Detener voz';notice('Micrófono activo: habla normalmente; el envío es automático al terminar cada turno.');
-    if(!busy)listen();
-  }catch(e){voiceEnabled=false;notice('No se pudo activar el micrófono: '+e.message)}
+    if(request!==voiceRequest)return;voiceEnabled=true;syncMic();notice('Micrófono activo: habla normalmente; el envío es automático al terminar cada turno.');
+    if(!busy&&session)listen();
+  }catch(e){if(request===voiceRequest){disableVoice();notice('No se pudo activar el micrófono: '+e.message)}}finally{if(request===voiceRequest){voicePending=false;syncMic()}}
 }
-function disableVoice(){voiceEnabled=false;stopRecording();playing?.pause();window.speechSynthesis?.cancel();micStream?.getTracks().forEach(t=>t.stop());micStream=null;ctx?.close();ctx=null;el('vuiMic').textContent='🎙 Activar voz';status('Modo texto');setAvatarState('idle')}
+function disableVoice(){voiceRequest++;voicePending=false;voiceEnabled=false;stopRecording();playing?.pause();window.speechSynthesis?.cancel();micStream?.getTracks().forEach(t=>t.stop());micStream=null;ctx?.close();ctx=null;syncMic();status('Modo texto');setAvatarState('idle')}
 function listen(){
- if(!voiceEnabled||busy||!micStream||recorder?.state==='recording')return;
+ if(!voiceEnabled||!session||busy||!micStream||recorder?.state==='recording')return;
  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
  const parts=[];let heard=false,silentSince=0,started=performance.now();
  recorder=new MediaRecorder(micStream,mime?{mimeType:mime}:{});
@@ -155,11 +158,12 @@ function listen(){
  }
  monitor=requestAnimationFrame(frame);
 }
-el('vuiStart').onclick=async()=>{disableVoice();await start()};
+el('vuiStart').onclick=async()=>{if(busy)return;stopRecording();session='';if(voicePreferred&&!voiceEnabled&&!voicePending)await enableVoice();await start()};
 el('vuiSend').onclick=()=>send(el('vuiInput').value);
 el('vuiInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send(el('vuiInput').value)}});
-el('vuiMic').onclick=()=>voiceEnabled?disableVoice():enableVoice();
-window.triageVoiceStop=()=>{if(voiceEnabled)disableVoice()};
+el('vuiMic').onclick=()=>{voicePreferred=!voiceEnabled;if(voiceEnabled)disableVoice();else enableVoice()};
+window.triageVoiceEnter=()=>{voicePreferred=true;syncMic();enableVoice()};
+window.triageVoiceStop=()=>{disableVoice()};
 // PC4-REINICIO-VOZ-POR-CANCELACION
 // Se bloquea la cancelación durante solicitudes pendientes para no interrumpir un guardado.
 window.triageVoiceCanCancel=()=>!busy&&voiceReceipt.hidden;
@@ -175,4 +179,4 @@ window.triageVoiceReset=()=>{
  status('Sin iniciar');
 };
 
-el('language').addEventListener('change',()=>{if(voiceEnabled)disableVoice();session='';el('vuiStart').textContent='Iniciar en '+(lang()==='qu'?'quechua':'español');el('vuiSend').disabled=true;el('vuiMic').disabled=true;notice(lang()==='qu'?'Quechua sureño experimental: requiere Gemini para audio. Texto y respuestas asistidas disponibles; comprueba toda transcripción.':'Español: puedes conversar por voz con Groq configurado o por texto.');});
+el('language').addEventListener('change',()=>{if(voiceEnabled||voicePending)disableVoice();session='';el('vuiStart').textContent='Iniciar en '+(lang()==='qu'?'quechua':'español');el('vuiSend').disabled=true;el('vuiMic').disabled=true;notice(lang()==='qu'?'Quechua sureño experimental: requiere Gemini para audio. Texto y respuestas asistidas disponibles; comprueba toda transcripción.':'Español: puedes conversar por voz con Groq configurado o por texto.');});

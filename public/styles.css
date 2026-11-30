@@ -626,3 +626,6 @@ body.high #doctor .pc4-case-open:hover{color:#ffe2a2!important}
 
 /* PC4: espacio entre nombre y accion de inicio */
 #p0 #begin { margin-top: 16px; }
+
+/* PC4: estado visible del micrófono en ambos contrastes */
+#vuiMic.mic-active{background:#006c83!important;color:#fff!important;border-color:#006c83!important}body.high #vuiMic.mic-active{background:#efb34c!important;color:#111!important;border-color:#efb34c!important}#vuiMic:active{transform:translateY(1px)}

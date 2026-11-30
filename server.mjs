@@ -214,7 +214,7 @@ if(req.method==='POST'&&u.pathname==='/api/assistant/reply'){
    if(!s.caseCode){
     if(!validDni(s.patient?.dni)||!validNombre(s.patient?.nombre))return send(res,422,{error:'La sesión de voz no tiene paciente identificado. Vuelve a iniciar el triaje.'});
     if(validDni(s.patient?.dni)&&pc4IdentityConflict(s.patient.dni,s.patient.nombre))return send(res,409,{error:'Este DNI ya tiene un nombre asociado. Utiliza el nombre recuperado del historial.'});
-    const obj=clean({alias:s.patient.nombre,dni:s.patient.dni,nombre:s.patient.nombre,region:b.region,answers:s.slots});obj.summary=localSummary(obj).summary;
+    const obj=clean({alias:s.patient.nombre,dni:s.patient.dni,nombre:s.patient.nombre,region:b.region,answers:s.slots});obj.summary=['Región anatómica: '+(obj.region||'No precisada'),'Motivo de consulta: '+(obj.answers.motivo||'No precisado'),'Tiempo de evolución referido: '+(obj.answers.inicio||'No precisado'),'Intensidad referida: '+(obj.answers.intensidad||'No precisada'),'Síntomas asociados: '+(obj.answers.adicionales||'No precisados')].map(v=>v.replace(/[.]+$/,'')).join('. ')+'. Información declarada por el paciente; pendiente de valoración profesional.';
     const rec={id:crypto.randomUUID(),code:crypto.randomBytes(6).toString('hex').toUpperCase(),...obj,status:'enviado',createdAt:new Date().toISOString(),ackAt:null,replies:[]};
     cases.push(rec);s.caseCode=rec.code;await save();
    }

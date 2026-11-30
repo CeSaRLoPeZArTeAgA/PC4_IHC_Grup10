@@ -240,7 +240,7 @@ get('reviewForm').onsubmit=async e=>{
   }
  }catch(err){if(requestId===reviewRequestId&&page==='review'&&err.name!=='AbortError')status.textContent=err.message}
 };
-get('chooseVoice').onclick=()=>render('voice');get('chooseForm').onclick=()=>render('form');
+get('chooseVoice').onclick=()=>{render('voice');window.triageVoiceEnter?.()};get('chooseForm').onclick=()=>render('form');
 back.onclick=()=>{if(page==='doctor'&&window.triageDoctorDetailIsOpen?.()){window.triageDoctorGoBoard?.();return;}render(['voice','form'].includes(page)?'options':page==='options'?'identity':'welcome')};
 for(const [from,to] of [['choiceLanguage','language'],['choiceContrast','contrast'],['choiceLarge','large'],['choiceSpeak','speak']]){
  get(from).addEventListener('change',()=>{get(to)[from==='choiceLanguage'?'value':'checked']=get(from)[from==='choiceLanguage'?'value':'checked'];get(to).dispatchEvent(new Event('change',{bubbles:true}))});

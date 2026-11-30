@@ -39,6 +39,24 @@ export function newSession(lang='es',persona,personality,patient=null){
 }
 function output(s,reply,route){return {session:s.id,reply,route,mode:s.mode,slots:{...s.slots},index:s.index,complete:s.index===4,ended:s.ended,lang:s.lang,persona:s.persona,personality:{...s.personality}};}
 
+// PC4: validación conservadora y terminología clínica descriptiva, sin diagnóstico.
+function clinicalAnswer(index,original,lang){
+ const raw=original.trim().replace(/[.!?]+$/,'');const t=clean(raw);
+ if(lang==='qu')return /^(ari|mana|allinmi|sulpayki|gracias|si|no)$/.test(t)&&index!==3?null:raw;
+ if(/^(?:muchas gracias|gracias|de nada|ok|okay|bien|si|claro|correcto|entendido|aj[aá]|buenos dias|hola)$/.test(t))return null;
+ if(index===0){
+  if(/^(?:no|nada|no se|tengo sintomas|me siento mal|estoy mal|me duele|dolor|molestia|tengo dolor)$/.test(t))return null;
+  const terms={'dolor de cabeza':'Cefalea referida','me duele la cabeza':'Cefalea referida','dolor de garganta':'Dolor faríngeo referido','me duele la garganta':'Dolor faríngeo referido','dolor de barriga':'Dolor abdominal referido','dolor de estomago':'Dolor abdominal referido','me duele el estomago':'Dolor abdominal referido','tos':'Tos referida','fiebre':'Fiebre referida (sin medición informada)','mareo':'Mareo referido','mareos':'Mareos referidos'};
+  return terms[t]||raw;
+ }
+ if(index===1){if(/^(?:no se|no recuerdo|desconozco)$/.test(t))return 'Tiempo de evolución no precisado';if(/^(?:hace |desde )?[0-9]+$/.test(t)||!/\b(?:hoy|ayer|anteayer|hora[s]?|dia[s]?|semana[s]?|mes(?:es)?|ano[s]?|manana|noche|tarde|momento|recien|anoche)\b/.test(t))return null;return raw;}
+ if(index===2){const m=t.match(/^(?:(?:es|esta|dolor|molestia|intensidad)\s+)*(leve|moderad[oa]|fuerte|intens[oa]|sever[oa])$/);if(m)return /leve/.test(m[1])?'Leve':/moderad/.test(m[1])?'Moderada':'Intensa';if(/^(no se|no puedo precisar)$/.test(t))return 'No precisada';return null;}
+ if(/^(no|ninguno|ninguna|ningun sintoma|no tengo mas sintomas|no tengo otros sintomas|sin otros sintomas|nada mas)$/.test(t))return 'No refiere otros síntomas';
+ if(/^(?:tengo |si tengo |hay |tengo otros |tengo mas )?(?:mas |otros )?sintomas$/.test(t)||/^(si tengo|si hay|no se|tengo mas|tengo otros)$/.test(t))return null;
+ return raw;
+}
+function clinicalNarrative(s){const a=s.slots;return ['Motivo de consulta: '+(a.motivo||'No precisado'),'Tiempo de evolución referido: '+(a.inicio||'No precisado'),'Intensidad referida: '+(a.intensidad||'No precisada'),'Síntomas asociados: '+(a.adicionales||'No precisados')].map(v=>v.replace(/[.]+$/,'')).join('. ')+'.';}
+
 export async function replyTo({session,text,lang,persona,personality,provider='groq',consent=false}){
   let s=sessions.get(session);if(!s)return newSession(lang,persona,personality);
   if(lang==='qu'||lang==='es')s.lang=lang;
@@ -57,20 +75,22 @@ export async function replyTo({session,text,lang,persona,personality,provider='g
   if(/^(resumen|resumir|que dije|mis sintomas)$/i.test(t))return end(s,summary(s),'intent_resumen');
   if(/^(hola|buenos dias|buenas tardes)$/i.test(t))return end(s,question(s,s.index)||summary(s),'intent_saludo');
   if(s.index>=4){
-    if(/^(si|sí|confirmo|correcto|allinmi|ari)/i.test(t)){s.confirmed=true;return end(s,s.lang==='qu'?'Willakuyqa chiqapchasqam. Hampiq runaman apachisqa.':'Información confirmada. El caso se registrará para revisión del personal de salud.','confirmacion')}
+    if(/^(si|confirmo|correcto|allinmi|ari)(?:[.! ]*)$/i.test(t)){s.confirmed=true;return end(s,s.lang==='qu'?'Willakuyqa chiqapchasqam. Hampiq runaman apachisqa.':'Información confirmada. El caso se registrará para revisión del personal de salud.','confirmacion')}
     if(/^(no|mana|corregir)/i.test(t)){s.index=0;s.slots={};s.confirmed=false;return end(s,question(s,0),'correccion')}
     return end(s,summary(s),'resumen');
   }
-  if((patterns.complex.test(t)||original.length>160)&&consent){
+  if(patterns.complex.test(t)&&consent){
     const result=await askLLM({provider,system:safety,question:original,slots:s.slots,lang:s.lang,personality:s.personality,mode:s.mode});
     return end(s,result.text,result.route);
   }
   // La entrevista estructura cuatro campos en secuencia, con confirmación final.
-  s.slots[keys[s.index]]=original;s.index++;
+  const validated=clinicalAnswer(s.index,original,s.lang);
+  if(validated===null){const prompts=['¿Cuál es tu molestia principal? Por ejemplo, dolor de cabeza, tos o fiebre.','¿Desde cuándo empezó? Indica un tiempo, por ejemplo hace dos días.','¿La molestia es leve, moderada o fuerte?','¿Qué otros síntomas tienes? Menciónalos uno por uno, o indica que no tienes otros.'];return end(s,s.lang==='qu'?question(s,s.index):prompts[s.index],'aclaracion');}
+  s.slots[keys[s.index]]=validated;s.index++;
   if(s.index===4)return end(s,summary(s)+(s.lang==='qu'?' ¿Allinchu?':' ¿Es correcta la información?'),'intent_resumen');
   return end(s,s.lang==='qu'?questionsQu[s.index]:localTurn(s.personality,s.index),'intent_pregunta');
 }
-function summary(s){const vals=keys.map(k=>`${k}: ${s.slots[k]||'—'}`).join('; ');return s.lang==='qu'?`Kaymi willakuyki: ${vals}. Hampiq qhawarinanpaqmi, manam unquy sutichaychu.`:`Resumen de lo declarado: ${vals}. Es para revisión médica; no es un diagnóstico.`}
+function summary(s){const vals=keys.map(k=>`${k}: ${s.slots[k]||'—'}`).join('; ');return s.lang==='qu'?`Kaymi willakuyki: ${vals}. Hampiq qhawarinanpaqmi, manam unquy sutichaychu.`:`Resumen para revisión médica: ${clinicalNarrative(s)} No constituye un diagnóstico.`}
 function end(s,msg,route){s.history.push({role:'assistant',text:msg});return output(s,msg,route)}
 export function forgetSession(id){sessions.delete(id)}
 export function confirmedSession(id){const s=sessions.get(id);return s?.confirmed&&s.index===4?s:null}
