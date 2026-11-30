@@ -82,6 +82,6 @@ test('Interfaz conserva mejoras previas y describe con precisión el carácter n
  assert.match(html,/Casos pendientes de respuesta/);assert.match(html,/id="doctorDetail"/);
  assert.match(app,/triagevoz_ultimo_caso_demo/);
  assert.match(app,/button\.disabled=true/);
- assert.match(app,/r\.interimResults=false/);
+ assert.match(app,/\.interimResults\s*=\s*true/);assert.match(app,/\.continuous\s*=\s*true/);assert.match(app,/guidedListening/);
  assert.match(app,/history\.append\(item\)/);
 });

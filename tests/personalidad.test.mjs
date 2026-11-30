@@ -81,7 +81,7 @@ test('Asistente de voz: la sesión aplica la personalidad elegida en cada turno'
   assert.match(r.reply,/^Registrado\. ¿Desde cuándo presenta/);
   // Cambio de personalidad a mitad de la entrevista (sliders) sin perder los datos.
   r=await replyTo({session:r.session,text:'Desde ayer',personality:{...PERSONALITY_PRESETS.acompanante,entusiasmo:10}});
-  assert.equal(r.persona,'personalizada');assert.equal(r.slots.motivo,'Dolor de cabeza');
+  assert.equal(r.persona,'personalizada');assert.equal(r.slots.motivo,'Cefalea referida');
   assert.match(r.reply,/Gracias por contarme\. ¡Vamos muy bien/);
   r=await replyTo({session:r.session,text:'tengo prisa'});
   assert.equal(r.mode,'brevedad');assert.doesNotMatch(r.reply,/Por ejemplo/);

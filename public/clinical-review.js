@@ -35,7 +35,7 @@ export function clinicalReview(region,answers={}){
  const discordance=location&&!compatible&&selected!=='No consignada'&&!/^Otra zona$/i.test(selected)?'Discordancia entre región seleccionada ('+selected+') y localización referida ('+location+'). Verificar con el paciente.':'';
  const observation=reason.startsWith('Cefalea')&&intensity==='Muy intensa'?'Se recomienda valoración médica urgente por cefalea de intensidad muy elevada.':'Pendiente de evaluación profesional';
  const level=intensity?intensity+', según percepción del paciente':quoted(answers.intensidad);
- const summary=[reason+'.',onset+'.','Intensidad: '+level+'.','Síntomas asociados: '+extra+'.',discordance,observation.replace(/[.]$/,'')+'.'].filter(Boolean).join(' ');
+ const summary=['Región anatómica seleccionada: '+selected+'.',reason+'.',onset+'.','Intensidad: '+level+'.','Síntomas asociados: '+extra+'.',discordance,observation.replace(/[.]$/,'')+'.'].filter(Boolean).join(' ');
  return {region:selected,location,reason,onset,intensity:level,associated:extra,discordance,observation,summary};
 }
 export function clinicalSummary(region,answers){return clinicalReview(region,answers).summary+' No constituye diagnóstico.';}

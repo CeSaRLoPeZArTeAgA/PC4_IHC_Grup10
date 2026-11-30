@@ -33,3 +33,8 @@ presentacion/
 
 # Plantilla SQLite ficticia compartida, no base de trabajo
 !data/triagevoz.inicial.db
+
+# PC4: archivos auxiliares locales
+APLICAR_*.mjs
+APLICAR_*.ps1
+BASE_COMPARTIDA_PATCH/

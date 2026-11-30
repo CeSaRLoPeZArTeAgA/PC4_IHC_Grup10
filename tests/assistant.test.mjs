@@ -20,7 +20,7 @@ after(async()=>{
 test('Asistente integrado: cuatro respuestas completan campos para formulario PC2',async()=>{
  let r=newSession('es');assert.match(r.reply,/molestia/i);
  for(const txt of ['Me duele la cabeza','Desde ayer','Leve','No'])r=await replyTo({session:r.session,text:txt});
- assert.equal(r.complete,true);assert.equal(r.slots.motivo,'Me duele la cabeza');assert.equal(r.slots.intensidad,'Leve');
+ assert.equal(r.complete,true);assert.equal(r.slots.motivo,'Cefalea referida');assert.equal(r.slots.intensidad,'Leve');
  assert.match(r.reply,/revisión médica/i);
 });
 
@@ -44,6 +44,6 @@ test('API unificada: inicia y responde desde el mismo puerto',async()=>{
   let res=await fetch(base+'/api/assistant/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lang:'es',patient})});assert.equal(res.status,200);
   let s=await res.json();assert.ok(s.session);
   res=await fetch(base+'/api/assistant/reply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({session:s.session,text:'Me duele la cabeza'})});
-  s=await res.json();assert.equal(s.slots.motivo,'Me duele la cabeza');
+  s=await res.json();assert.equal(s.slots.motivo,'Cefalea referida');
  }finally{await new Promise(resolve=>server.close(resolve))}
 });

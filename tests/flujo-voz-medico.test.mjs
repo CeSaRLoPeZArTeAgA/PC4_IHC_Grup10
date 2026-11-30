@@ -38,6 +38,7 @@ test('PC3: confirmar por voz guarda un código y el médico publica su respuesta
     assert.equal(result.complete,true);
     assert.equal(result.caseCode,undefined,'No guardar antes de confirmar');
     result=await post('/api/assistant/reply',{session,text:'sí, confirmo',region:'Cabeza'});
+    assert.equal(result.route,'confirmacion',JSON.stringify(result));
     assert.match(result.caseCode,/^SALA-[A-F0-9]{12}$/);
     const code=result.caseCode;
     const repeat=await post('/api/assistant/reply',{session,text:'confirmo',region:'Cabeza'});

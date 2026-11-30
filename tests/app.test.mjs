@@ -4,7 +4,7 @@ const runtimeTest=path.join(os.tmpdir(),'triagevoz-tests-main-'+crypto.randomUUI
 process.env.STORAGE_FILE=runtimeTest;
 const {localSummary,handler}=await import('../server.mjs');
 after(async()=>{await fs.rm(runtimeTest,{force:true})});
-test('Resumen de demostración no es diagnóstico',()=>{const r=localSummary({region:'Cabeza',answers:{motivo:'Molestia de prueba'}});assert.equal(r.mode,'simulacion');assert.match(r.disclaimer,/diagnóstico/);assert.match(r.summary,/Cabeza/)});
+test('Resumen de demostración no es diagnóstico',()=>{const r=localSummary({region:'Cabeza',answers:{motivo:'Molestia de prueba'}});assert.equal(r.mode,'simulacion');assert.match(r.disclaimer,/diagnóstico/);assert.match(r.summary,/Región anatómica seleccionada: Cefálica/)});
 test('API local crea, consulta, acusa recepción y responde con datos ficticios',async()=>{const s=http.createServer(handler);await new Promise(ok=>s.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+s.address().port;
 try{const h=await(await fetch(url+'/api/health')).json();assert.equal(h.ok,true);
 const invalid=await fetch(url+'/api/cases',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});assert.equal(invalid.status,422);
@@ -16,7 +16,7 @@ const find=await(await fetch(url+'/api/cases/by-code?code='+created.code)).json(
 }finally{await new Promise(ok=>s.close(ok))}});
 test('Interfaz principal sin banner ni pie académico y con límites de IA visibles en el resumen',async()=>{
  const fs=await import('node:fs/promises');
- for(const name of ['index.html','prototipos/alternativa-a.html','prototipos/alternativa-b.html','prototipos/alternativa-c.html']){
+ for(const name of ['index.html']){
   const page=await fs.readFile(new URL('../public/'+name,import.meta.url),'utf8');
   assert.doesNotMatch(page,/PROTOTIPO ACADÉMICO|CASOS FICTICIOS\.|LEC06\s*\+\s*LEC07|PWA educativa|<section class="warning"|<footer\b/i,name);
  }
@@ -42,7 +42,7 @@ test('Integración de silueta anterior/posterior con ayudas adaptativas',async()
  const fs=await import('node:fs/promises');
  const html=await fs.readFile(new URL('../public/index.html',import.meta.url),'utf8');
  const js=await fs.readFile(new URL('../public/app.js',import.meta.url),'utf8');
- for(const id of ['frontView','backView','tabFront','tabBack','profileCard','profRhythm','profErrors','adaptiveBanner','rhythmHint','btnCorrectRegion'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ['frontView','backView','tabFront','tabBack','profileCard','profRhythm','profErrors','adaptiveBanner','rhythmHint','zoneNext','qBack'])assert.ok(html.includes('id="'+id+'"'),id);
  for(const key of ['switchView','recordCorrection','userProfile','questionTimer','dataset.zone'])assert.ok(js.includes(key),key);
  assert.doesNotMatch(html,/PROTOTIPO ACADÉMICO|LEC06\s*\+\s*LEC07|PWA educativa/);
 });

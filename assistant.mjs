@@ -75,7 +75,7 @@ export async function replyTo({session,text,lang,persona,personality,provider='g
   if(/^(resumen|resumir|que dije|mis sintomas)$/i.test(t))return end(s,summary(s),'intent_resumen');
   if(/^(hola|buenos dias|buenas tardes)$/i.test(t))return end(s,question(s,s.index)||summary(s),'intent_saludo');
   if(s.index>=4){
-    if(/^(si|confirmo|correcto|allinmi|ari)(?:[.! ]*)$/i.test(t)){s.confirmed=true;return end(s,s.lang==='qu'?'Willakuyqa chiqapchasqam. Hampiq runaman apachisqa.':'Información confirmada. El caso se registrará para revisión del personal de salud.','confirmacion')}
+    if(/^(?:(?:si\s*[,;]?\s*)?confirmo|si|correcto|allinmi|ari)[.!\s]*$/i.test(t)){s.confirmed=true;return end(s,s.lang==='qu'?'Willakuyqa chiqapchasqam. Hampiq runaman apachisqa.':'Información confirmada. El caso se registrará para revisión del personal de salud.','confirmacion')}
     if(/^(no|mana|corregir)/i.test(t)){s.index=0;s.slots={};s.confirmed=false;return end(s,question(s,0),'correccion')}
     return end(s,summary(s),'resumen');
   }

@@ -52,3 +52,12 @@ PC4_Respaldo_Despliegue_*/
 
 # Plantilla SQLite ficticia compartida, no base de trabajo
 !data/triagevoz.inicial.db
+
+# PC4: instaladores y respaldos locales
+/APLICAR_*.mjs
+/APLICAR_*.ps1
+/BASE_COMPARTIDA_PATCH/
+/data/respaldos-*/
+/data_respaldo*/
+*.bak
+*.bak-*
