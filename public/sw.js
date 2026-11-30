@@ -1,4 +1,4 @@
-const cache='triagevoz-pc4-silencio-5s-v2';
+const cache='triagevoz-pc4-revision-clinica-v4';
 const assets=['/clinical-review.js','/','/index.html','/app.js','/vui.js','/navigation.js','/name-autocomplete.js','/i18n.js','/i18n-dictionary.js','/personality.js','/personality-ui.js','/styles.css','/doctor-avatar.jpg','/icon.svg','/icono-idiomas-aq.png','/manifest.webmanifest'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(cache).then(store=>store.addAll(assets)));

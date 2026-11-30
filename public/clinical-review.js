@@ -1,29 +1,41 @@
-// PC4-REVISION-CLINICA-V2: normalizacion descriptiva, sin inferir diagnosticos.
-const raw = v => String(v ?? '').trim().replace(/\s+/g,' ');
-const key = v => raw(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.!?]+$/,'').trim();
-const quoted = v => raw(v) ? 'Referido: «'+raw(v)+'»' : 'No consignado';
-const symptoms = [
- [/^(?:me duele la cabeza|dolor de cabeza|cefalea)$/, 'Cefalea referida'],
- [/^(?:me duele la espalda|dolor de espalda|dolor en la espalda|dorsalgia)$/, 'Dolor de espalda referido (localización no precisada)'],
- [/^(?:me duele la espalda baja|dolor lumbar|lumbalgia|dolor en la zona lumbar)$/, 'Dolor lumbar referido'],
- [/^(?:me duele la garganta|dolor de garganta|dolor en la garganta)$/, 'Dolor faríngeo referido'],
- [/^(?:me duele el abdomen|me duele la barriga|dolor abdominal|dolor de barriga)$/, 'Dolor abdominal referido'],
- [/^(?:me duele el pecho|dolor de pecho|dolor en el pecho)$/, 'Dolor torácico referido'],
- [/^(?:tengo tos|tos)$/, 'Tos referida'],
- [/^(?:tengo fiebre|fiebre)$/, 'Sensación febril referida; temperatura no consignada'],
- [/^(?:tengo nauseas|nauseas)$/, 'Náuseas referidas'],
- [/^(?:tengo mareos?|mareos?)$/, 'Mareo referido']
-];
-const stripAssistant = v => raw(v).replace(/\s*[.!?]\s*t[oó]mate el tiempo que necesites[.!?]?(?:\s*si lo deseas,? pulsa explicar m[aá]s f[aá]cil[.!?]?)?$/iu,'').trim();
-export function clinicalReview(region, answers={}) {
- const m=key(stripAssistant(answers.motivo)), i=key(answers.intensidad), a=key(answers.adicionales), t=key(answers.inicio), z=key(region);
- const reason=symptoms.find(([re])=>re.test(m))?.[1]||quoted(stripAssistant(answers.motivo));
- let onset=/^hace\s+(?:un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+)\s+(?:dia|dias|semana|semanas|mes|meses|ano|anos|hora|horas|minuto|minutos)$/.test(t) ? raw(answers.inicio).replace(/[.!?]+$/,'').toLocaleLowerCase('es-PE').replace(/^hace\s+/,'')+' de evolución referida' : quoted(answers.inicio);
- const weeks=t.match(/^hace (una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+) semanas?$/);
- if(weeks){const n=Number(weeks[1])||({una:1,un:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10})[weeks[1]];if(n)onset='Aproximadamente '+(7*n)+' días de evolución referida';}
- const intensity=({leve:'Leve, según percepción del paciente',moderada:'Moderada, según percepción del paciente',moderado:'Moderada, según percepción del paciente',fuerte:'Intensa, según percepción del paciente',intensa:'Intensa, según percepción del paciente','muy fuerte':'Muy intensa, según percepción del paciente'})[i]||quoted(answers.intensidad);
- const associated=/^(?:no|ninguno|ninguna|no tengo mas sintomas|no tengo otros sintomas|sin otros sintomas|no tengo ninguna otra molestia|no tengo mas molestias?)$/.test(a)?'No refiere otros síntomas':a==='no hay mayor molestia'?'No precisa síntomas asociados; refiere que no hay mayor molestia':quoted(answers.adicionales);
- const discordance=(/^(torax|pecho)$/.test(z)&&/^(?:me duele la espalda(?: baja)?|dolor (?:de|en la) espalda|dolor lumbar|lumbalgia|dorsalgia)$/.test(m))?'La región seleccionada es tórax, pero el relato refiere dolor de espalda. Verificar la localización con el paciente.':'';
- return {region:({cabeza:'Cefálica (cabeza)',torax:'Torácica (tórax)',abdomen:'Abdominal'})[z]||raw(region)||'No consignada',reason,onset,intensity,associated,discordance,echo:stripAssistant(answers.motivo)!==raw(answers.motivo)};
+// PC4-REVISION-CLINICA-V4: structured clinical description, no diagnosis.
+const raw=v=>String(v??'').trim().replace(/\s+/g,' ');
+const key=v=>raw(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.!?]+$/,'').trim();
+const quoted=v=>raw(v)?'Descripción pendiente de precisión: «'+raw(v)+'»':'No consignado';
+const neg=/\b(?:no|niego|sin|nunca|tampoco)\b/;
+function symptom(v){
+ const t=key(v).replace(/^(?:si[, ]+|tambien\s+|yo\s+)+/,'').replace(/\s+tambien$/,'');
+ if(!t)return 'No consignado';
+ // Preserve qualifiers, negations and compound narratives rather than silently dropping information.
+ if(neg.test(t)||/\b(?:pero|aunque|quizas|tal vez|podria|antes|cuando|desde|y|o|con)\b/.test(t))return quoted(v);
+ const p=t.replace(/^(?:me duele|me esta doliendo|tengo(?: un)? dolor(?: de| en)?|siento(?: un)? dolor(?: de| en)?|dolor(?: de| en)?|cefalea(?: de)?)\s*/,'').replace(/^(?:la|el|las|los)\s+/,'').trim();
+ const head=/^(?:cabeza(?: frontal| en la frente)?|(?:parte|zona|region) frontal(?: de la cabeza)?|frente|frontal|area frontal)$/.test(p);
+ if(head&&/^(?:me duele|me esta doliendo|tengo(?: un)? dolor|siento(?: un)? dolor|dolor|cefalea)/.test(t))return /frontal|frente/.test(p)?'Cefalea de localización frontal referida':'Cefalea referida';
+ if(/^(?:cabeza|cefalea)$/.test(t))return 'Cefalea referida';
+ const map=[[/^(?:espalda baja|zona lumbar|lumbar|lumbalgia)$/,'Dolor lumbar referido'],[/^(?:espalda alta|dorsal|zona dorsal)$/,'Dolor dorsal referido'],[/^(?:espalda|dorsalgia)$/,'Dolor de espalda referido (localización no precisada)'],[/^(?:garganta|faringe|faringeo)$/,'Dolor faríngeo referido'],[/^(?:abdomen|barriga|estomago|vientre|abdominal)$/,'Dolor abdominal referido'],[/^(?:pecho|torax|toracico)$/,'Dolor torácico referido'],[/^(?:cuello|nuca|cervical)$/,'Dolor cervical referido']];
+ if(/^(?:me duele|me esta doliendo|tengo(?: un)? dolor|siento(?: un)? dolor|dolor|lumbalgia|dorsalgia)/.test(t)){for(const [re,label] of map)if(re.test(p))return label;}
+ if(/^(?:(?:estoy|sigo) arrojando|arrojo)$/.test(t))return 'Posible emesis; confirmar significado de la expresión';
+ if(/^(?:(?:estoy|sigo) vomitando|(?:he|acabo de) vomitar|he vomitado|(?:tengo )?vomitos|vomito)$/.test(t))return 'Emesis (vómitos) referida';
+ const simple=t.replace(/^(?:tengo|siento|presento)\s+/,'');
+ return ({nauseas:'Náuseas referidas',mareo:'Mareo referido',mareos:'Mareos referidos',tos:'Tos referida',fiebre:'Fiebre referida; temperatura no consignada',cansancio:'Cansancio referido',diarrea:'Diarrea referida',escalofrios:'Escalofríos referidos'})[simple]||quoted(v);
 }
-export function clinicalSummary(region,answers){const r=clinicalReview(region,answers);return ['Región seleccionada: '+r.region,'Motivo de consulta: '+r.reason,'Tiempo de evolución: '+r.onset,'Intensidad referida: '+r.intensity,'Síntomas asociados: '+r.associated,r.discordance&&'Observación: '+r.discordance,'Pendiente de valoración profesional; no constituye diagnóstico'].filter(Boolean).join('. ')+'.';}
+function duration(v){const t=key(v).replace(/^(?:desde hace|hace|desde)\s+/,'');
+ const words={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,quince:15,veinte:20,treinta:30};
+ const m=t.match(/^(\d+(?:[.,]\d+)?|[a-z]+)\s+(dia|dias|semana|semanas|mes|meses|hora|horas|ano|anos)(?:\s+y\s+(media|medio))?$/);
+ if(m){let n=words[m[1]]??Number(m[1].replace(',','.'));if(Number.isFinite(n)&&n>0){n+=m[3]?0.5:0;const u=m[2];if(u.startsWith('semana')){const d=n*7;return 'Aproximadamente '+(Number.isInteger(d)?d:Math.floor(d)+'–'+Math.ceil(d))+' días de evolución referida';}return n.toLocaleString('es-PE')+' '+(u.startsWith('ano')?(n===1?'año':'años'):u)+' de evolución referida';}}
+ if(t==='hoy')return 'Inicio referido el día de hoy';if(t==='ayer')return 'Inicio referido el día anterior';return quoted(v);
+}
+function associated(v){const t=key(v).replace(/^no\s*[,;]\s*/,'');if(/^(?:no|ninguno|ninguna|no\s+tengo\s+(?:mas|otras?|otros?|ninguna otra)\s+(?:sintomas?|molestias?)|sin\s+(?:otros sintomas|otras molestias))$/.test(t))return 'No refiere molestias adicionales';return symptom(v);}
+export function clinicalReview(region,answers={}){
+ const z=key(region);const selected=({cabeza:'Cefálica',torax:'Torácica',abdomen:'Abdominal',nuca:'Cervical posterior','espalda baja (lumbar)':'Lumbar','espalda alta':'Dorsal'})[z]||raw(region)||'No consignada';
+ const reason=symptom(answers.motivo), onset=duration(answers.inicio), extra=associated(answers.adicionales);
+ const i=key(answers.intensidad).replace(/^(?:intensidad|es)\s+/,'');const intensity=({leve:'Leve',moderada:'Moderada',moderado:'Moderada',fuerte:'Intensa',intensa:'Intensa','muy fuerte':'Muy intensa','muy intensa':'Muy intensa'})[i];
+ const location=reason.startsWith('Cefalea de localización frontal')?'Cefálica frontal':reason.startsWith('Cefalea')?'Cefálica':reason.startsWith('Dolor torácico')?'Torácica':reason.startsWith('Dolor lumbar')?'Lumbar':reason.startsWith('Dolor dorsal')?'Dorsal':reason.startsWith('Dolor abdominal')?'Abdominal':reason.startsWith('Dolor de espalda')?'Espalda (sin precisión)':reason.startsWith('Dolor cervical')?'Cervical':'';
+ const compatible=location&& (location.startsWith(selected)||selected.startsWith(location)||(/Espalda|Dorsal|Lumbar/.test(location)&&/Dorsal|Lumbar|Espalda/.test(selected))||(/Cervical/.test(location)&&/Cervical/.test(selected)));
+ const discordance=location&&!compatible&&selected!=='No consignada'&&!/^Otra zona$/i.test(selected)?'Discordancia entre región seleccionada ('+selected+') y localización referida ('+location+'). Verificar con el paciente.':'';
+ const observation=reason.startsWith('Cefalea')&&intensity==='Muy intensa'?'Se recomienda valoración médica urgente por cefalea de intensidad muy elevada.':'Pendiente de evaluación profesional';
+ const level=intensity?intensity+', según percepción del paciente':quoted(answers.intensidad);
+ const summary=[reason+'.',onset+'.','Intensidad: '+level+'.','Síntomas asociados: '+extra+'.',discordance,observation.replace(/[.]$/,'')+'.'].filter(Boolean).join(' ');
+ return {region:selected,location,reason,onset,intensity:level,associated:extra,discordance,observation,summary};
+}
+export function clinicalSummary(region,answers){return clinicalReview(region,answers).summary+' No constituye diagnóstico.';}
