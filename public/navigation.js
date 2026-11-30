@@ -81,6 +81,7 @@ function resetReview(){
  reviewRequestId++;
  reviewController?.abort();
  reviewController=null;
+ closeHistoryDetail();
  get('reviewForm').reset();
  get('reviewDni').value='';
  get('reviewStatus').textContent='';
@@ -205,44 +206,66 @@ const doctorLoggedName=document.createElement('strong');doctorLoggedName.id='doc
 get('doctor').querySelector('h1').after(doctorHeader);
 logout.onclick=()=>render('welcome'); // salir dispara el cierre de sesión en render()
 get('entryReview').onclick=()=>render('review');
+// PC4-HISTORIAL-PACIENTE-V5
+const historyNode=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;};
+const historyDate=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('es-PE',{timeZone:'America/Lima'});};
+const historyFilters=historyNode('div',undefined,'pc4-history-filters');
+for(const [id,label] of [['reviewFrom','Desde'],['reviewTo','Hasta']]){const l=historyNode('label',label);const input=historyNode('input');input.type='date';input.id=id;l.append(input);historyFilters.append(l);}
+get('reviewSearch').before(historyFilters);
+const historyDetail=historyNode('section',undefined,'pc4-history-detail');historyDetail.id='reviewDetail';historyDetail.hidden=true;get('reviewList').after(historyDetail);
+// PC4-SALIR-HISTORIAL-V1: visible tanto en historial como en detalle.
+const historyExit=historyNode('button','Salir');historyExit.id='reviewExit';historyExit.type='button';
+const historyExitActions=historyNode('div',undefined,'pc4-history-exit-actions');
+// PC4-BOTONES-INFERIORES-V1
+const historyReturn=historyNode('button','← Regresar');historyReturn.id='reviewReturn';historyReturn.type='button';
+historyReturn.onclick=()=>back.click();
+
+historyExitActions.append(historyReturn,historyExit);review.append(historyExitActions);
+historyExit.onclick=()=>render('welcome');
+
+// PC4-REGRESAR-UNICO-V1: usar exclusivamente el botón global.
+const historyBody=historyNode('div');historyDetail.append(historyBody);
+let historyDetailSeq=0,historyFocus=null;
+function closeHistoryDetail(){historyDetailSeq++;historyDetail.hidden=true;historyBody.replaceChildren();get('reviewForm').hidden=false;get('reviewList').hidden=false;historyFocus?.focus();historyFocus=null;}
+
+function historyField(dl,label,value){dl.append(historyNode('dt',label),historyNode('dd',String(value||'No consignado'),'pc4-history-data'));}
+async function openPatientHistory(item,dni,controller,requestId,focus){
+ const detailId=++historyDetailSeq;historyFocus=focus;get('reviewForm').hidden=true;get('reviewList').hidden=true;historyDetail.hidden=false;historyBody.replaceChildren(historyNode('p','Cargando consulta…'));historyReturn.focus();
+ const active=()=>detailId===historyDetailSeq&&requestId===reviewRequestId&&page==='review';
+ try{const r=await fetch('/api/cases/by-code?code='+encodeURIComponent(item.code),{signal:controller.signal,cache:'no-store'});const c=await r.json();if(!active())return;if(!r.ok||c.dni!==dni)throw Error('No se pudo recuperar la consulta.');
+ const replies=Array.isArray(c.replies)?c.replies:[];const dl=historyNode('dl');
+ for(const [label,value] of [['Código de consulta','SALA-'+c.code],['Paciente',c.nombre||c.alias],['DNI',c.dni],['Fecha de triaje',historyDate(c.createdAt)],['Estado',replies.length?'Atendido':'En proceso de respuesta'],['Ubicación del malestar',c.region],['Motivo de consulta',c.answers?.motivo],['Tiempo de evolución',c.answers?.inicio],['Intensidad',c.answers?.intensidad],['Síntomas asociados',c.answers?.adicionales],['Resumen clínico',c.summary]])historyField(dl,label,value);
+ historyBody.replaceChildren(historyNode('h2','Detalle de consulta'),dl,historyNode('h3','Respuesta del personal de salud'));
+ if(!replies.length)historyBody.append(historyNode('p','En espera de respuesta del personal de salud.'));
+ for(const reply of replies){const article=historyNode('article',undefined,'review-response');article.append(historyNode('strong',reply.author||'Personal de salud','pc4-history-data'),historyNode('p',historyDate(reply.createdAt),'pc4-history-data'),historyNode('p',reply.message||'','review-message pc4-history-data'));historyBody.append(article);}
+ }catch(err){if(active()&&err.name!=='AbortError')historyBody.replaceChildren(historyNode('p',err.message));}
+}
+function patientHistoryTable(list,items,attended,open){
+ const section=historyNode('section',undefined,'pc4-history-bucket '+(attended?'attended':'pending'));
+ const title=historyNode('h2',(attended?'Atendidos':'En proceso de respuesta')+' ('+items.length+')');section.append(title);
+ if(!items.length){section.append(historyNode('p','No hay triajes en este grupo.'));list.append(section);return;}
+ const scroll=historyNode('div',undefined,'pc4-history-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label',attended?'Historial de atendidos':'Historial de pendientes');
+ const table=historyNode('table',undefined,'pc4-history-table'),head=table.createTHead().insertRow(),body=table.createTBody();
+ for(const label of ['Fecha de triaje','Código de consulta','Ubicación del malestar','Intensidad',...(attended?['Fecha de respuesta']:[])]){const th=historyNode('th',label);th.scope='col';head.append(th);}
+ for(const item of items){const row=body.insertRow();row.className='pc4-history-row';const values=[historyDate(item.createdAt),'SALA-'+item.code,item.region||'—',item.intensidad||'—',...(attended?[historyDate(item.replyAt)]:[])];let button;values.forEach((value,i)=>{const cell=row.insertCell();cell.className='pc4-history-data';if(i===1){button=historyNode('button',value,'pc4-history-link');button.type='button';button.onclick=()=>open(item,button);cell.append(button);}else cell.textContent=value;});row.onclick=e=>{if(!e.target.closest('button'))open(item,button);};}
+ scroll.append(table);section.append(scroll);list.append(section);
+}
 get('reviewForm').onsubmit=async e=>{
  e.preventDefault();const dni=get('reviewDni').value.trim(),status=get('reviewStatus'),list=get('reviewList');
- reviewController?.abort();
- const controller=new AbortController();reviewController=controller;
- const requestId=++reviewRequestId;
- list.replaceChildren();if(!/^\d{8}$/.test(dni)){status.textContent='Ingresa un DNI válido de 8 dígitos.';return}
+ reviewController?.abort();closeHistoryDetail();const controller=new AbortController();reviewController=controller;const requestId=++reviewRequestId;
+ list.replaceChildren();const from=get('reviewFrom').value,to=get('reviewTo').value;
+ if(!/^\d{8}$/.test(dni)){status.textContent='Ingresa un DNI válido de 8 dígitos.';return;}
+ if(from&&to&&from>to){status.textContent='La fecha inicial no puede ser posterior a la fecha final.';return;}
  status.textContent='Consultando triajes registrados…';
- try{
-  // Cada consulta se obtiene nuevamente de SQLite a través de la API.
-  const r=await fetch('/api/cases/by-dni?dni='+encodeURIComponent(dni),{signal:controller.signal,cache:'no-store'});
-  const items=await r.json();
-  if(requestId!==reviewRequestId||page!=='review')return;
-  if(!r.ok)throw Error(items.error||'No se pudo obtener el historial.');
-  status.textContent=items.length?`Se encontraron ${items.length} triaje(s) para el DNI indicado.`:'No se encontraron triajes para este DNI.';
-  for(const item of items){
-   const card=document.createElement('article');card.className='review-case';
-   const title=document.createElement('h2');title.textContent='Caso SALA-'+item.code;
-   const info=document.createElement('p');const date=new Date(item.createdAt);
-   info.textContent=`${item.nombre||'Paciente'} · ${Number.isNaN(date.getTime())?'Fecha no disponible':date.toLocaleString('es-PE')} · ${item.region||'Zona no registrada'}`;
-   const badge=document.createElement('button');badge.type='button';badge.className='review-state '+(item.attended?'attended':'pending');
-   badge.textContent=item.attended?'Atendido · Ver respuesta':'En proceso de respuesta';badge.disabled=!item.attended;
-   const responses=document.createElement('div');responses.hidden=true;responses.className='review-response';
-   badge.onclick=async()=>{
-    if(!responses.hidden){responses.hidden=true;return}
-    responses.textContent='Cargando respuesta…';responses.hidden=false;
-    try{
-     const r=await fetch('/api/cases/by-code?code='+encodeURIComponent(item.code),{signal:controller.signal,cache:'no-store'});
-     const c=await r.json();if(requestId!==reviewRequestId||page!=='review')return;
-     if(!r.ok||c.dni!==dni)throw Error('No se pudo recuperar la respuesta.');
-     responses.replaceChildren();for(const answer of c.replies||[]){const text=document.createElement('p');text.className='review-message';text.textContent=(answer.author||'Personal de salud')+': '+answer.message;responses.append(text)}
-    }catch(err){if(requestId===reviewRequestId&&page==='review'&&err.name!=='AbortError')responses.textContent=err.message}
-   };
-   card.append(title,info,badge,responses);list.append(card);
-  }
- }catch(err){if(requestId===reviewRequestId&&page==='review'&&err.name!=='AbortError')status.textContent=err.message}
+ try{const params=new URLSearchParams({dni,from,to});const r=await fetch('/api/patient/history?'+params,{signal:controller.signal,cache:'no-store'});const items=await r.json();if(requestId!==reviewRequestId||page!=='review')return;if(!r.ok)throw Error(items.error||'No se pudo obtener el historial.');
+ status.textContent=items.length?'Se encontraron '+items.length+' triaje(s) para el DNI indicado.':'No se encontraron triajes para este DNI.';
+ const open=(item,focus)=>openPatientHistory(item,dni,controller,requestId,focus);
+ patientHistoryTable(list,items.filter(x=>x.attended),true,open);patientHistoryTable(list,items.filter(x=>!x.attended),false,open);
+ }catch(err){if(requestId===reviewRequestId&&page==='review'&&err.name!=='AbortError')status.textContent=err.message;}
 };
+
 get('chooseVoice').onclick=()=>{render('voice');window.triageVoiceEnter?.()};get('chooseForm').onclick=()=>render('form');
-back.onclick=()=>{if(page==='doctor'&&window.triageDoctorDetailIsOpen?.()){window.triageDoctorGoBoard?.();return;}render(['voice','form'].includes(page)?'options':page==='options'?'identity':'welcome')};
+back.onclick=()=>{if(page==='review'&&!historyDetail.hidden){closeHistoryDetail();return;}if(page==='doctor'&&window.triageDoctorDetailIsOpen?.()){window.triageDoctorGoBoard?.();return;}render(['voice','form'].includes(page)?'options':page==='options'?'identity':'welcome')};
 for(const [from,to] of [['choiceLanguage','language'],['choiceContrast','contrast'],['choiceLarge','large'],['choiceSpeak','speak']]){
  get(from).addEventListener('change',()=>{get(to)[from==='choiceLanguage'?'value':'checked']=get(from)[from==='choiceLanguage'?'value':'checked'];get(to).dispatchEvent(new Event('change',{bubbles:true}))});
 }

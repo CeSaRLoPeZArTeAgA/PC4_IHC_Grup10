@@ -198,11 +198,13 @@ let questionStartTime=0,questionTimer=null;
 
 function show(n){
   stopGuidedAudio();
+  if(n!==4)pc4ReviewRun++;
   if(n!==3)clearTimeout(questionTimer);
   step=n;
   for(const i of [0,1,3,4,5])$('p'+i).hidden=i!==n;
   $('stage').textContent=n===5?'Estado de envío':('Paso '+({0:1,1:2,3:3,4:4}[n])+' de 4');
-  if(n===3)renderQuestion();
+  if(n===0){pc4ConsentBox.checked=false;pc4ReviewRun++;pc4ReviewNarrative=null;}
+  if(n===3){pc4Consent.hidden=$('language').value==='qu';renderQuestion();}
   if(n===4)renderReview();
   syncGuidedControls();
 }
@@ -361,34 +363,48 @@ $('simplify').onclick=()=>{
   $('simplify')?.classList.remove('highlight-pulse');
 };
 function details(root,entries){root.replaceChildren();for(const [key,value] of entries){let dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value||'Sin dato';root.append(dt,dd)}}
-// PC4-REVISION-CLINICA-V1
+// PC4-HISTORIAL-RESUMEN-V5
+let pc4ReviewRun=0,pc4ReviewPromise=Promise.resolve(),pc4ReviewNarrative=null;
+const pc4Consent=document.createElement('label');
+pc4Consent.className='pc4-consent';
+const pc4ConsentBox=document.createElement('input');pc4ConsentBox.type='checkbox';pc4ConsentBox.id='pc4ClinicalConsent';
+pc4Consent.append(pc4ConsentBox,document.createTextNode(' Autorizo el procesamiento del relato ficticio (no incluyas nombres, DNI ni otros identificadores en tus respuestas) por Groq o Gemini para mejorar automáticamente su redacción.'));
+$('p3').append(pc4Consent);
 function renderReview(){
- const r=clinicalReview(session.region,session.answers), qu=$('language').value==='qu';
+ const run=++pc4ReviewRun,identity=session,qu=$('language').value==='qu';
+ const snapshot=JSON.stringify({region:session.region,answers:session.answers});
+ const r=clinicalReview(session.region,session.answers);
+ pc4ReviewNarrative=null;session.summary='';$('result').hidden=true;
  const entries=[['Paciente',session.nombre||session.alias],['DNI',session.dni||'—']];
  if(qu){entries.push(['Zona confirmada',session.region],['Molestia',session.answers.motivo],['Inicio',session.answers.inicio],['Intensidad declarada',session.answers.intensidad],['Síntomas adicionales',session.answers.adicionales]);}
  else{entries.push(['Región anatómica seleccionada',r.region],['Localización sintomática referida',r.location||'No precisada'],['Motivo de consulta',r.reason],['Tiempo de evolución',r.onset],['Intensidad referida',r.intensity],['Síntomas asociados',r.associated]);if(r.discordance)entries.push(['Observación clínica',r.discordance]);entries.push(['Resumen clínico',r.summary],['Valoración',r.observation]);}
  entries.push(['Ritmo de respuesta',userProfile.rhythm==='pausado'?'Pausado (>10s por pregunta)':'Normal (≤10s)'],['Correcciones registradas',String(userProfile.errorCount||0)]);
  details($('review'),entries);
- let correct=$('pc4ReviewCorrect');
- if(!correct){correct=document.createElement('button');correct.id='pc4ReviewCorrect';correct.type='button';correct.style.marginInlineEnd='12px';$('summarize').before(correct);}
+ let correct=$('pc4ReviewCorrect');if(!correct){correct=document.createElement('button');correct.id='pc4ReviewCorrect';correct.type='button';correct.style.marginInlineEnd='12px';$('summarize').before(correct);}
  correct.onclick=()=>{$('result').hidden=true;show(1);};correct.textContent=qu?'Allinchay':'Corregir región o respuestas';
- let refine=$('pc4ReviewRefine');if(!refine){refine=document.createElement('button');refine.id='pc4ReviewRefine';refine.type='button';refine.textContent='Refinar redacción con IA';refine.style.marginInlineEnd='12px';$('summarize').before(refine);}
+ $('pc4ReviewRefine')?.remove();
  let note=$('pc4ReviewNote');if(!note){note=document.createElement('p');note.id='pc4ReviewNote';note.setAttribute('role','status');$('review').after(note);}
- note.textContent='';note.hidden=qu;refine.hidden=qu;refine.disabled=false;
- const snapshot=JSON.stringify({region:session.region,answers:session.answers});
- const identity=session;
- refine.onclick=async()=>{
-  if(!window.confirm('¿Autoriza enviar el relato clínico de prueba (sin nombre ni DNI en campos de identidad) al proveedor de IA configurado? No incluya datos de pacientes reales.'))return;
-  refine.disabled=true;refine.classList.add('pc4-working');note.textContent='Refinando redacción clínica...';
-  try{const data=await jsonPost('/api/clinical-review-refine',{...JSON.parse(snapshot),consent:true});if(identity!==session||snapshot!==JSON.stringify({region:session.region,answers:session.answers})||$('p4').hidden)return;
-   if(data.mode==='local'){note.textContent=data.warning;return;}
-   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent='Borrador narrativo IA (verificar)';dd.textContent=data.summary;const prior=$('pc4ReviewDraft');if(prior){prior.previousElementSibling?.remove();prior.remove();}dd.id='pc4ReviewDraft';$('review').append(dt,dd);note.textContent='Borrador '+data.mode+'. Compruebe que no añade ni omite síntomas. El registro estructurado local se conserva.';
-  }catch(e){note.textContent='No se pudo refinar. Se conserva la revisión local. '+e.message;}finally{refine.disabled=false;refine.classList.remove('pc4-working');}
- };
+ const current=()=>run===pc4ReviewRun&&identity===session&&snapshot===JSON.stringify({region:session.region,answers:session.answers})&&!$('p4').hidden&&document.body.dataset.screen==='form';
+ const b=$('summarize');b.disabled=false;b.removeAttribute('aria-busy');
+ note.textContent='';note.hidden=qu;pc4ReviewPromise=Promise.resolve();
+ if(qu||!pc4ConsentBox.checked)return;
+ note.textContent='Preparando automáticamente la redacción clínica…';b.disabled=true;b.setAttribute('aria-busy','true');
+ pc4ReviewPromise=(async()=>{try{
+  const payload=JSON.parse(snapshot);const result=await jsonPost('/api/clinical-review-refine',{...payload,consent:true});
+  if(!current())return;
+  if(result.mode==='local'){note.textContent='Se conserva el resumen clínico local.';return;}
+  if(typeof result.summary!=='string'||!result.summary.trim())return;
+  pc4ReviewNarrative={snapshot,summary:result.summary,mode:result.mode};
+  const row=[...$('review').querySelectorAll('dt')].find(dt=>dt.textContent==='Resumen clínico');
+  if(row?.nextElementSibling)row.nextElementSibling.textContent=result.summary;
+  note.textContent='Comprueba que el resumen conserva tus respuestas. No constituye diagnóstico.';
+ }catch(e){if(current())note.textContent='Se conserva el resumen clínico local.';}
+ finally{if(current()){b.disabled=false;b.removeAttribute('aria-busy');}}})();
 }
+
 async function api(url,options){const r=await fetch(url,options);let d=await r.json();if(!r.ok)throw Error(d.error||'No fue posible completar la acción');return d}
 const jsonPost=(url,data)=>api(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
-$('summarize').onclick=async()=>{const b=$('summarize');b.disabled=true;b.classList.add('pc4-working');b.setAttribute('aria-busy','true');try{const d=await jsonPost('/api/llm',{...session,pc4LocalReview:$('language').value==='es'});session.summary=d.summary;session.priority=d.priority;$('summaryText').textContent=d.summary;$('summaryMode').textContent='Procedencia: '+(d.mode==='gemini'?'LLM remoto':'simulación local')+'. '+(d.warning||d.disclaimer||'');$('result').hidden=false;msg('Ya está disponible el resumen del relato ficticio.')}catch(e){alert(e.message)}finally{b.disabled=false;b.classList.remove('pc4-working');b.removeAttribute('aria-busy')}};
+$('summarize').onclick=async()=>{const b=$('summarize');b.disabled=true;b.classList.add('pc4-working');b.setAttribute('aria-busy','true');try{const d=await jsonPost('/api/llm',{...session,pc4LocalReview:$('language').value==='es'});if(pc4ReviewNarrative&&pc4ReviewNarrative.snapshot===JSON.stringify({region:session.region,answers:session.answers})&&$('language').value==='es'){d.summary=pc4ReviewNarrative.summary;d.mode=pc4ReviewNarrative.mode;}session.summary=d.summary;session.priority=d.priority;$('summaryText').textContent=d.summary;$('summaryMode').textContent='Procedencia: '+(['gemini','groq'].includes(d.mode)?'LLM remoto':'procesamiento local')+'. '+(d.warning||d.disclaimer||'');$('result').hidden=false;msg('Ya está disponible el resumen del relato ficticio.')}catch(e){alert(e.message)}finally{b.disabled=false;b.classList.remove('pc4-working');b.removeAttribute('aria-busy')}};
 $('edit').onclick=()=>{
   recordCorrection('Regreso a editar entrevista desde el resumen');
   question=0;

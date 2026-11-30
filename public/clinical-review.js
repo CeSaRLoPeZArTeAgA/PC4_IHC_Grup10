@@ -1,4 +1,4 @@
-// PC4-REVISION-CLINICA-V4: structured clinical description, no diagnosis.
+// PC4-REVISION-CLINICA-V5: structured clinical description, no diagnosis.
 const raw=v=>String(v??'').trim().replace(/\s+/g,' ');
 const key=v=>raw(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.!?]+$/,'').trim();
 const quoted=v=>raw(v)?'Descripción pendiente de precisión: «'+raw(v)+'»':'No consignado';
@@ -25,15 +25,16 @@ function duration(v){const t=key(v).replace(/^(?:desde hace|hace|desde)\s+/,'');
  if(m){let n=words[m[1]]??Number(m[1].replace(',','.'));if(Number.isFinite(n)&&n>0){n+=m[3]?0.5:0;const u=m[2];if(u.startsWith('semana')){const d=n*7;return 'Aproximadamente '+(Number.isInteger(d)?d:Math.floor(d)+'–'+Math.ceil(d))+' días de evolución referida';}return n.toLocaleString('es-PE')+' '+(u.startsWith('ano')?(n===1?'año':'años'):u)+' de evolución referida';}}
  if(t==='hoy')return 'Inicio referido el día de hoy';if(t==='ayer')return 'Inicio referido el día anterior';return quoted(v);
 }
-function associated(v){const t=key(v).replace(/^no\s*[,;]\s*/,'');if(/^(?:no|ninguno|ninguna|no\s+tengo\s+(?:mas|otras?|otros?|ninguna otra)\s+(?:sintomas?|molestias?)|sin\s+(?:otros sintomas|otras molestias))$/.test(t))return 'No refiere molestias adicionales';return symptom(v);}
+function associated(v){const t=key(v).replace(/^no\s*[,;]\s*/,'');if(/^(?:no|ninguno|ninguna|no\s+tengo\s+(?:mas|mayor|mayores|otras?|otros?|ninguna otra)\s+(?:sintomas?|molestias?)|sin\s+(?:otros sintomas|otras molestias))$/.test(t))return 'No refiere molestias adicionales';return symptom(v);}
 export function clinicalReview(region,answers={}){
  const z=key(region);const selected=({cabeza:'Cefálica',torax:'Torácica',abdomen:'Abdominal',nuca:'Cervical posterior','espalda baja (lumbar)':'Lumbar','espalda alta':'Dorsal'})[z]||raw(region)||'No consignada';
- const reason=symptom(answers.motivo), onset=duration(answers.inicio), extra=associated(answers.adicionales);
+ let reason=symptom(answers.motivo);const onset=duration(answers.inicio),extra=associated(answers.adicionales);
+ const pain=key(answers.motivo);if(/^(?:(?:tengo|siento|presento) (?:un )?)?dolor(?: (?:muy )?(?:intenso|fuerte|leve|moderado))?$/.test(pain)){const descriptor=selected==='Cefálica'?'Dolor en región cefálica seleccionada':selected==='No consignada'?'Dolor de localización no precisada':'Dolor en región seleccionada ('+selected+')';reason=descriptor+'; localización verbal no precisada';}
  const i=key(answers.intensidad).replace(/^(?:intensidad|es)\s+/,'');const intensity=({leve:'Leve',moderada:'Moderada',moderado:'Moderada',fuerte:'Intensa',intensa:'Intensa','muy fuerte':'Muy intensa','muy intensa':'Muy intensa'})[i];
  const location=reason.startsWith('Cefalea de localización frontal')?'Cefálica frontal':reason.startsWith('Cefalea')?'Cefálica':reason.startsWith('Dolor torácico')?'Torácica':reason.startsWith('Dolor lumbar')?'Lumbar':reason.startsWith('Dolor dorsal')?'Dorsal':reason.startsWith('Dolor abdominal')?'Abdominal':reason.startsWith('Dolor de espalda')?'Espalda (sin precisión)':reason.startsWith('Dolor cervical')?'Cervical':'';
  const compatible=location&& (location.startsWith(selected)||selected.startsWith(location)||(/Espalda|Dorsal|Lumbar/.test(location)&&/Dorsal|Lumbar|Espalda/.test(selected))||(/Cervical/.test(location)&&/Cervical/.test(selected)));
  const discordance=location&&!compatible&&selected!=='No consignada'&&!/^Otra zona$/i.test(selected)?'Discordancia entre región seleccionada ('+selected+') y localización referida ('+location+'). Verificar con el paciente.':'';
- const observation=reason.startsWith('Cefalea')&&intensity==='Muy intensa'?'Se recomienda valoración médica urgente por cefalea de intensidad muy elevada.':'Pendiente de evaluación profesional';
+ const observation=(reason.startsWith('Cefalea')||reason.startsWith('Dolor en región cefálica'))&&intensity==='Muy intensa'?'Se recomienda valoración médica urgente por cefalea de intensidad muy elevada.':'Pendiente de evaluación profesional';
  const level=intensity?intensity+', según percepción del paciente':quoted(answers.intensidad);
  const summary=['Región anatómica seleccionada: '+selected+'.',reason+'.',onset+'.','Intensidad: '+level+'.','Síntomas asociados: '+extra+'.',discordance,observation.replace(/[.]$/,'')+'.'].filter(Boolean).join(' ');
  return {region:selected,location,reason,onset,intensity:level,associated:extra,discordance,observation,summary};

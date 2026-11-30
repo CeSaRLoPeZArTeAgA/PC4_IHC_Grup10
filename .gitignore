@@ -61,3 +61,25 @@ PC4_Respaldo_Despliegue_*/
 /data_respaldo*/
 *.bak
 *.bak-*
+
+# Instaladores de correcciones
+APLICAR_*.mjs
+APLICAR_*.ps1
+PC4_*.zip
+
+# Bases de datos locales y respaldos
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Plantilla inicial compartida
+!data/triagevoz.inicial.db
+
+# Credenciales
+.env
+.env.*
+!.env.example
+
+# Dependencias
+node_modules/

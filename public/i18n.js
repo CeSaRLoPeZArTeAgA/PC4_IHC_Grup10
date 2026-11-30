@@ -8,7 +8,7 @@ let current='es';
 const rawTextExcludedSelector=[
  '#caseDetails dd','#review dd','#replyHistory li p','#replyConfirmText',
  '#summaryText','#doctorResponse','#reviewList .review-message',
- '#reviewList .review-case>p',
+ '#reviewList .review-case>p','#caseReview .pc4-history-data',
  '#roomList .room-alias','#vuiMessages .vui-bubble p',
  '#message','#answer','#region' // entradas de usuario y datos clínicos no se traducen
 ].join(',');

@@ -193,11 +193,12 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
       summary:c.summary,priority:c.priority,status:c.status,createdAt:c.created_at,ackAt:c.ack_at,
       replies:db.prepare('SELECT author,message,created_at FROM case_replies WHERE case_code=? ORDER BY sequence').all(c.code).map(r=>({author:r.author,message:r.message,createdAt:r.created_at}))
     }));
-    const listCasesByDni=dni=>db.prepare(`SELECT code, dni, nombre, region, motivo, status, created_at,
+    const listCasesByDni=dni=>db.prepare(`SELECT code, dni, nombre, region, motivo, intensidad, status, created_at,
+      (SELECT created_at FROM case_replies r WHERE r.case_code=cases.code ORDER BY sequence DESC LIMIT 1) AS reply_at,
       (SELECT COUNT(*) FROM case_replies r WHERE r.case_code=cases.code) AS replies_count
       FROM cases WHERE dni=? ORDER BY created_at DESC`).all(dni).map(c=>({
         code:c.code,dni:c.dni,nombre:c.nombre,region:c.region,motivo:c.motivo,
-        status:c.status,createdAt:c.created_at,repliesCount:c.replies_count,
+        status:c.status,createdAt:c.created_at,intensidad:c.intensidad,replyAt:c.reply_at,repliesCount:c.replies_count,
         attended:c.replies_count>0
       }));
     // PC4-AUTOCOMPLETADO-RAPIDO-V2: consulta exclusiva de nombres: evita calcular respuestas de triajes.
