@@ -4,8 +4,9 @@
  * Las tablas se crean automáticamente; los JSON antiguos se importan UNA sola vez.
  */
 import {DatabaseSync} from 'node:sqlite';
-import {promises as fs} from 'node:fs';
+import {promises as fs, constants as fsConstants} from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
 async function jsonIfExists(file) {
@@ -16,6 +17,27 @@ async function jsonIfExists(file) {
 export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFile}) {
   if (!dbFile) throw new Error('Falta dbFile');
   await fs.mkdir(path.dirname(dbFile),{recursive:true});
+  // La plantilla de Git se usa SOLO para inicializar una base inexistente.
+  // No se modifica una base de trabajo existente en ningún arranque.
+  const dataDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
+  const seedFile = path.join(dataDir, 'triagevoz.inicial.db');
+  const defaultDbFile = path.join(dataDir, 'triagevoz.db');
+  // Evitar contaminar bases de pruebas o publicar las contraseñas demo en Railway.
+  const isRailway = Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_SERVICE_ID);
+  const seedAllowed = !isRailway && process.env.PC4_SEED_BASE !== '0' &&
+    (process.env.PC4_SEED_BASE === '1' || path.resolve(dbFile) === defaultDbFile);
+  const seedPresent = seedAllowed && await fs.stat(seedFile).then(() => true, e => {
+    if (e.code === 'ENOENT') return false;
+    throw e;
+  });
+  if (seedPresent && path.resolve(seedFile) !== path.resolve(dbFile)) {
+    try {
+      await fs.copyFile(seedFile, dbFile, fsConstants.COPYFILE_EXCL);
+      console.log('SQLite: base inicial compartida copiada a ' + dbFile);
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+    }
+  }
   const db = new DatabaseSync(dbFile);
   try {
     db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;');

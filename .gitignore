@@ -49,3 +49,6 @@ server.mjs.sqlite.tmp
 *.h264
 *.h265
 PC4_Respaldo_Despliegue_*/
+
+# Plantilla SQLite ficticia compartida, no base de trabajo
+!data/triagevoz.inicial.db

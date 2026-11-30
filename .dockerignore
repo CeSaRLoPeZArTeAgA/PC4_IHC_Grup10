@@ -30,3 +30,6 @@ assets/
 docs_pc2/
 docs_pc3/
 presentacion/
+
+# Plantilla SQLite ficticia compartida, no base de trabajo
+!data/triagevoz.inicial.db
