@@ -629,3 +629,19 @@ body.high #doctor .pc4-case-open:hover{color:#ffe2a2!important}
 
 /* PC4: estado visible del micrófono en ambos contrastes */
 #vuiMic.mic-active{background:#006c83!important;color:#fff!important;border-color:#006c83!important}body.high #vuiMic.mic-active{background:#efb34c!important;color:#111!important;border-color:#efb34c!important}#vuiMic:active{transform:translateY(1px)}
+
+/* PC4-ESTADOS-BOTONES-V1: respuesta visual y estados accesibles */
+button:active:not(:disabled),button.pc4-working,button.selected,button[aria-pressed="true"] {background:#006c83!important;color:#fff!important;border-color:#006c83!important;box-shadow:0 0 0 2px #006c8340;}
+body.high button:active:not(:disabled),body.high button.pc4-working,body.high button.selected,body.high button[aria-pressed="true"] {background:#efb34c!important;color:#111!important;border-color:#efb34c!important;box-shadow:0 0 0 2px #efb34c55;}
+button:disabled:not(.pc4-working){background:#e5e8eb!important;color:#606b75!important;border-color:#a7b0b8!important;box-shadow:none!important;opacity:1!important;cursor:not-allowed!important;}
+body.high button:disabled:not(.pc4-working){background:#292929!important;color:#a9a9a9!important;border-color:#656565!important;box-shadow:none!important;opacity:1!important;cursor:not-allowed!important;}
+#patient .body-part.selected{outline:none;}
+html body #patient button.pc4-working{background:#006c83!important;color:#fff!important;border-color:#006c83!important;}
+html body.high #patient button.pc4-working{background:#efb34c!important;color:#111!important;border-color:#efb34c!important;}
+html body #patient button#qNext:disabled,html body #patient button#zoneNext:disabled{background:#e5e8eb!important;color:#606b75!important;border-color:#a7b0b8!important;box-shadow:none!important;}
+html body.high #patient button#qNext:disabled,html body.high #patient button#zoneNext:disabled{background:#292929!important;color:#a9a9a9!important;border-color:#656565!important;box-shadow:none!important;}
+
+/* PC4-DICTADO-CALMA-V1: captura visible incluso durante pausas */
+html body #patient button#dictate[data-pc4-recording="true"],html body #patient button[data-saytarget][data-pc4-recording="true"]{background:#006c83!important;color:#fff!important;border:2px solid #006c83!important;box-shadow:0 0 0 3px #006c834d!important;opacity:1!important;}
+html body.high #patient button#dictate[data-pc4-recording="true"],html body.high #patient button[data-saytarget][data-pc4-recording="true"]{background:#efb34c!important;color:#111!important;border:2px solid #efb34c!important;box-shadow:0 0 0 3px #efb34c66!important;opacity:1!important;}
+#patient button[data-pc4-recording="true"]::after{content:' ●';font-weight:900;}

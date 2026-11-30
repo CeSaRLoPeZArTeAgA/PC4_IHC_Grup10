@@ -1,3 +1,4 @@
+import {clinicalSummary} from './public/clinical-review.js';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -145,7 +146,8 @@ function save(){
 // PC4-MAYUSCULAS-PACIENTE-V1: convertir SOLO la identidad del paciente (no el texto clinico).
 const pc4UpperPatientName=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleUpperCase('es-PE');
 const clean=(x)=>{const a=x?.answers||{};return {alias:str(x?.alias,35)||'Paciente simulado',dni:cleanDni(x?.dni),nombre:pc4UpperPatientName(str(x?.nombre,100)),region:str(x?.region,90),answers:{motivo:str(a.motivo),inicio:str(a.inicio),intensidad:str(a.intensidad,80),adicionales:str(a.adicionales)},summary:str(x?.summary,1600),priority:'Pendiente de valoración del personal sanitario'};};
-function localSummary(raw){const c=clean(raw);return {mode:'simulacion',summary:['Zona: '+(c.region||'no declarada'),'Motivo: '+(c.answers.motivo||'no declarado'),'Inicio: '+(c.answers.inicio||'no declarado'),'Intensidad: '+(c.answers.intensidad||'no declarada'),'Otros: '+(c.answers.adicionales||'no declarados')].join('. ')+'.',priority:'Pendiente de valoración del personal sanitario',disclaimer:'Solo resumen orientativo del relato ficticio; no constituye diagnóstico ni clasificación clínica.'};}
+// PC4-REVISION-CLINICA-V1
+function localSummary(raw){const c=clean(raw);return {mode:'simulacion',summary:clinicalSummary(c.region,c.answers),priority:'Pendiente de valoración del personal sanitario',disclaimer:'Resumen descriptivo de datos referidos; no constituye diagnóstico ni clasificación clínica.'};}
 async function summarize(raw){const fallback=localSummary(raw);const key=process.env.GEMINI_API_KEY;if(!key)return fallback;
 const model=process.env.GEMINI_MODEL||'gemini-2.5-flash';
 const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),14000);

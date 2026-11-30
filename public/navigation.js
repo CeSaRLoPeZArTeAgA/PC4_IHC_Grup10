@@ -118,6 +118,7 @@ function syncToChoice(){
  get('choiceSpeak').checked=get('speak').checked;
 }
 function render(next){
+ if(next!=='form')window.triageStopGuidedAudio?.();
  if(page==='review'&&next!=='review'||next==='review'&&page!=='review')resetReview();
  if(['doctor','doctor-login'].includes(page)&&!['doctor','doctor-login'].includes(next))closeDoctorSession();
  if(next==='welcome')patientIdentity=null;
