@@ -621,6 +621,9 @@ function renderCaseTable(container,rooms,attended){
   tbody.append(tr);
  }
  table.append(tbody);
+ // PC4-RESPONSIVE-V1
+ table.setAttribute('role','table');
+ for(const row of table.rows){row.setAttribute('role','row');for(const cell of row.cells){cell.setAttribute('role',cell.tagName==='TH'?'columnheader':'cell');if(cell.tagName==='TD')cell.dataset.label=t[columns[cell.cellIndex]];}}
  container.append(table);
  pc4LimitBoardRows(container,table);
 }

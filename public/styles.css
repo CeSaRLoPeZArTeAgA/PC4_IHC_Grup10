@@ -664,3 +664,104 @@ body.high #caseReview .pc4-history-exit-actions button{background:#292929;color:
 #doctor #answeredRoomList,#doctor #roomList{overflow:auto;box-sizing:border-box;overscroll-behavior:contain;scrollbar-width:auto;}
 #doctor .pc4-case-table thead th{position:sticky;top:0;z-index:2;}
 #doctor .pc4-case-table tbody tr{cursor:pointer;}
+
+/* PC4-RESPONSIVE-V1 */
+main,.panel,.entry-page,.step,.doctor-bucket,.pc4-history-bucket,.pc4-history-detail,.identity-form {min-width:0;}
+main{width:100%;}
+main:has(#doctor:not([hidden])),main:has(#caseReview:not([hidden])){max-width:1320px;}
+#doctor,#caseReview{max-width:1240px;width:100%;}
+img,video,canvas,iframe{max-width:100%;}
+button,select,input,textarea{max-width:100%;min-width:0;}
+button{overflow-wrap:anywhere;}
+#doctor .pc4-case-table,#doctor #roomList .pc4-case-table,.pc4-history-table{min-width:0;width:100%;table-layout:auto;}
+#doctor .pc4-case-table td,#doctor .pc4-case-table th,.pc4-history-table td,.pc4-history-table th{overflow-wrap:anywhere;white-space:normal;}
+#doctor .pc4-case-table td:nth-child(4),.pc4-history-link{white-space:normal;overflow-wrap:anywhere;}
+@media(max-width:1050px){
+ #doctor #answeredRoomList,#doctor #roomList,.pc4-history-scroll{overflow-x:hidden;overflow-y:auto;min-width:0;}
+ #doctor .pc4-case-table,.pc4-history-table{display:block;border:0;background:transparent!important;}
+ #doctor .pc4-case-table thead,.pc4-history-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ #doctor .pc4-case-table tbody,.pc4-history-table tbody{display:block;width:100%;}
+ #doctor .pc4-case-table tbody tr,.pc4-history-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:12px;border-bottom:1px solid #b8d4dc;cursor:pointer;}
+ #doctor .pc4-case-table tbody td,.pc4-history-table tbody td{display:block;min-width:0;padding:4px 0!important;border:0!important;background:transparent!important;line-height:1.45;font-size:.92rem;overflow-wrap:anywhere;}
+ #doctor .pc4-case-table tbody td::before,.pc4-history-table tbody td::before{content:attr(data-label);display:block;font-size:.78em;font-weight:700;color:#476674;margin-bottom:3px;}
+ #doctor .pc4-case-table tbody td:first-child,.pc4-history-table tbody td:nth-child(2){grid-column:1/-1;}
+ #doctor .pc4-case-open,.pc4-history-link{min-height:44px;max-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;}
+ body.high #doctor .pc4-case-table tbody td::before,body.high .pc4-history-table tbody td::before{color:#ddd;}
+ .pc4-history-scroll{max-height:min(55vh,420px);}
+ #doctor #answeredRoomList,#doctor #roomList{max-height:min(55vh,480px)!important;}
+ #doctor .pc4-case-table tbody tr:focus-within,.pc4-history-table tbody tr:focus-within{outline:2px solid #dba53e;outline-offset:-2px;}
+}
+@media(max-width:700px){
+ main{margin:12px auto;padding:0 10px;}
+ header{padding:10px 14px;}
+ .panel,.entry-page,#doctor,#caseReview{padding:clamp(12px,3.5vw,22px);margin:12px auto;border-radius:14px;}
+ .doctor-bucket,.pc4-history-bucket{padding:10px;margin:16px 0;}
+ .doctor-bucket-head{gap:8px;}
+ .panel-head{display:flex;flex-wrap:wrap;}
+ h1,.entry-page h1{font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere;}
+ h2{font-size:1.15rem;line-height:1.3;}
+ .settings,.actions,.vui-controls,.adaptive-actions,.doctor-detail-actions{gap:8px;flex-wrap:wrap;}
+ .settings label{min-width:0;flex-wrap:wrap;}
+ .actions button,.vui-controls button,.adaptive-actions button{flex:1 1 130px;min-height:44px;}
+ .two,.vui-layout,.entry-actions,.mode-choices,.personality-presets{grid-template-columns:minmax(0,1fr);}
+ .two>* ,.vui-layout>*{min-width:0;}
+ .vui-send{display:flex;flex-wrap:wrap;gap:8px;}
+ .vui-send input{flex:1 1 160px;}
+ .vui-bubble{max-width:100%;overflow-wrap:anywhere;}
+ .vui-status{white-space:normal;}
+ .bodymap-container svg,.bodymap svg{width:min(100%,240px);height:auto;max-height:320px;}
+ .bodymap-tabs{max-width:100%;flex-wrap:wrap;justify-content:center;}
+ .bodymap-tab{min-height:44px;padding:8px 12px;}
+ dl,.pc4-history-detail dl{grid-template-columns:minmax(0,1fr);gap:4px;}
+ dl dd{margin-bottom:10px;}
+ .pc4-history-filters{grid-template-columns:minmax(0,1fr);gap:8px;}
+ #caseReview input,#caseReview .pc4-history-filters input{width:100%;min-width:0;margin-inline:0;}
+ .doctor-board-actions,.doctor-detail-actions,.pc4-history-exit-actions{display:flex;gap:8px;flex-wrap:nowrap;}
+ .doctor-board-actions button,.doctor-detail-actions button,#caseReview .pc4-history-exit-actions button{flex:1 1 0;min-width:0;width:auto;min-height:44px;padding:9px 6px;}
+ input:not([type=checkbox]),textarea,select{font-size:max(16px,1rem);}
+ #doctor .pc4-case-table tbody tr,.pc4-history-table tbody tr{padding:10px;gap:6px 9px;}
+ #doctor .pc4-case-table tbody td{font-size:.88rem;}
+}
+@media(max-width:360px){#doctor .pc4-case-table tbody tr,.pc4-history-table tbody tr{grid-template-columns:minmax(0,1fr);}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;}}
+
+/* PC4-RESPONSIVE-V2 — ancho de lectura y proporciones por pantalla */
+main{width:100%;max-inline-size:1120px;margin-inline:auto;padding-inline:clamp(10px,2.5vw,24px);}
+main:has(#doctor:not([hidden])),main:has(#caseReview:not([hidden])){max-inline-size:1320px;}
+main .entry-page,main #patient,main #doctor{box-sizing:border-box;width:100%;margin-inline:auto;}
+main #welcome{max-inline-size:770px;}
+main #patientIdentity,main #doctorLogin{max-inline-size:640px;}
+main #patientOptions{max-inline-size:880px;}
+main #patient{max-inline-size:1050px;}
+main #doctor,main #caseReview{max-inline-size:1240px;}
+main .identity-form{width:100%;max-inline-size:520px;margin-inline:auto;}
+main #patientOptions .mode-choices{max-inline-size:760px;margin-inline:auto;}
+main #patientOptions .settings{justify-content:center;}
+main #patient .step{max-inline-size:100%;}
+main #patient #p0{max-inline-size:760px;margin-inline:auto;}
+main #patient .panel-head>div{min-width:0;}
+main #patient .panel-head p{max-inline-size:72ch;}
+main #patient #stage{flex:none;white-space:nowrap;}
+main #globalBack{margin-inline-start:0;}
+main:has(#doctorLogin:not([hidden])) #globalBack,main:has(#patientIdentity:not([hidden])) #globalBack{margin-inline-start:max(0px,calc((100% - 640px)/2));}
+main:has(#patientOptions:not([hidden])) #globalBack{margin-inline-start:max(0px,calc((100% - 880px)/2));}
+/* Desktop: protect identifiers rather than wrapping single digits. */
+@media(min-width:1051px){
+ #doctor .pc4-case-table td:nth-child(2){white-space:nowrap;overflow-wrap:normal;word-break:normal;}
+ #doctor .pc4-case-table th:nth-child(2){white-space:nowrap;}
+ #doctor .pc4-case-table td:nth-child(4){overflow-wrap:anywhere;word-break:normal;}
+ #doctor .pc4-case-table th,#doctor .pc4-case-table td{padding-inline:clamp(7px,.7vw,12px);}
+}
+@media(max-width:1050px){
+ main,main:has(#doctor:not([hidden])),main:has(#caseReview:not([hidden])){max-inline-size:100%;}
+ main #doctor,main #caseReview{max-inline-size:940px;}
+ #doctor .pc4-case-table tbody td:nth-child(2){white-space:nowrap;overflow-wrap:normal;}
+}
+@media(max-width:700px){
+ main{padding-inline:10px;margin-block:12px;}
+ main .entry-page,main #patient,main #doctor,main #caseReview{padding:clamp(12px,3.5vw,22px);margin-block:12px;}
+ main #patient #stage{white-space:normal;}
+ main #patientOptions .mode-choices{grid-template-columns:minmax(0,1fr);}
+ main .identity-form{max-inline-size:520px;}
+ main #globalBack{margin-inline-start:0!important;}
+}
