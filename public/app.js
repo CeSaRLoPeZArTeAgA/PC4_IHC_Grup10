@@ -558,6 +558,35 @@ function pc4DoctorDisplay(author){
  const value=String(author??'').trim();
  return value.replace(/\s*\(\s*asignaci[oó]n\s+hist[oó]rica\s+de\s+demostraci[oó]n\s*\)\s*/gi,'').trim()||'—';
 }
+// PC4-BANDEJA-CINCO-FILAS-V1
+const pc4BoardObservers=new WeakMap();
+function pc4LimitBoardRows(container,table){
+ const rows=Array.from(table.tBodies[0].rows).slice(0,5);
+ const measure=()=>{
+  if(!container.isConnected||!table.getBoundingClientRect().height)return;
+  if(table.tBodies[0].rows.length<=5){container.style.removeProperty('max-height');return;}
+  const last=rows.at(-1).getBoundingClientRect(), first=table.getBoundingClientRect();
+  const css=getComputedStyle(container);
+  const borders=parseFloat(css.borderTopWidth||0)+parseFloat(css.borderBottomWidth||0);
+  const horizontal=Math.max(0,container.offsetHeight-container.clientHeight-borders);
+  const next=Math.ceil(last.bottom-first.top+borders+horizontal)+'px';
+  if(container.style.maxHeight!==next)container.style.maxHeight=next;
+ };
+ const observer=new ResizeObserver(measure);
+ observer.observe(table.tHead);for(const row of rows)observer.observe(row);
+ observer.observe(table);
+ pc4BoardObservers.set(container,observer);
+ measure();requestAnimationFrame(measure);
+}
+function pc4ResetBoardViewport(container){
+ pc4BoardObservers.get(container)?.disconnect();pc4BoardObservers.delete(container);
+ container.style.removeProperty('max-height');container.scrollTop=0;container.scrollLeft=0;
+}
+function pc4BoardTimestamp(value){const t=Date.parse(value||'');return Number.isFinite(t)?t:0;}
+function pc4BoardOrder(a,b,attended){
+ const time=r=>pc4BoardTimestamp(attended?(r.replyAt||r.createdAt):r.createdAt);
+ return time(b)-time(a)||pc4BoardTimestamp(b.createdAt)-pc4BoardTimestamp(a.createdAt)||String(a.code).localeCompare(String(b.code));
+}
 function renderCaseTable(container,rooms,attended){
  if(!rooms.length)return;
  const lang=document.body.dataset.uiLanguage==='qu'?'qu':'es';
@@ -593,6 +622,7 @@ function renderCaseTable(container,rooms,attended){
  }
  table.append(tbody);
  container.append(table);
+ pc4LimitBoardRows(container,table);
 }
 
 async function loadRooms(){
@@ -602,9 +632,10 @@ async function loadRooms(){
   const rooms=await api('/api/rooms',{cache:'no-store'});
   if(requestId!==doctorBoardSeq||$('doctor').hidden)return;
   const attendedList=$('answeredRoomList'),pendingList=$('roomList');
+  pc4ResetBoardViewport(attendedList);pc4ResetBoardViewport(pendingList);
   attendedList.replaceChildren();pendingList.replaceChildren();
-  const attended=rooms.filter(r=>Number(r.repliesCount)>0);
-  const pending=rooms.filter(r=>Number(r.repliesCount)===0);
+  const attended=rooms.filter(r=>Number(r.repliesCount)>0).sort((a,b)=>pc4BoardOrder(a,b,true));
+  const pending=rooms.filter(r=>Number(r.repliesCount)===0).sort((a,b)=>pc4BoardOrder(a,b,false));
   $('doctorAttendedCount').textContent=String(attended.length);
   $('doctorPendingCount').textContent=String(pending.length);
   renderCaseTable(attendedList,attended,true);

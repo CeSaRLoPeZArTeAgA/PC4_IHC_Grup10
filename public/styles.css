@@ -659,3 +659,8 @@ body[data-screen="review"] #globalBack{display:none!important;}
 #caseReview .pc4-history-exit-actions{display:flex;flex-direction:row;justify-content:space-between;align-items:stretch;gap:12px;margin-top:24px;}
 #caseReview .pc4-history-exit-actions button{width: min(42%,220px);min-width:0;min-height:44px;margin:0;white-space:normal;}
 body.high #caseReview .pc4-history-exit-actions button{background:#292929;color:#fff;border:1px solid #fff;}
+
+/* PC4-BANDEJA-CINCO-FILAS-V1 */
+#doctor #answeredRoomList,#doctor #roomList{overflow:auto;box-sizing:border-box;overscroll-behavior:contain;scrollbar-width:auto;}
+#doctor .pc4-case-table thead th{position:sticky;top:0;z-index:2;}
+#doctor .pc4-case-table tbody tr{cursor:pointer;}
