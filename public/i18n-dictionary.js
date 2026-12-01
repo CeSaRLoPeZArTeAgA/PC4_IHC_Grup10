@@ -1,6 +1,16 @@
 // Glosario PC4: quechua sureño (variante de demostración).
 // SOLO textos de interfaz. Los datos de pacientes, diagnósticos y mensajes originales no se traducen.
 export const QUECHUA = {
+  'El servicio de voz está temporalmente ocupado o no disponible. Intenta nuevamente o escribe.':'Rimay yanapayqa kunan manam kanchu. Yapamanta yantay utaq qillqay.',
+  'Mostrando vista frontal del cuerpo':'Kurpupa ñawpaqnin qhawachkan.',
+  'Mostrando vista posterior, espalda':'Kurpupa wasanta qhawachkan.',
+  'Hemos notado varias correcciones. Puedes activar ayudas de lectura o letra más grande.':'Achka kutita allincharqanki. Rimay yanapayta utaq hatun qillqata akllayta atinki.',
+  'Lectura por voz activada.':'Rimaspa ñawinchay qallarisqa.',
+  'Puedes tocar o escribir dónde sientes la molestia.':'Maypi nanasusqaykita llamk’ay utaq qillqay.',
+  'Ya está disponible el resumen del relato ficticio.':'Willakuyniykipa pisichasqanqa wakichisqañam.',
+  'La lectura por voz no está disponible. Puedes continuar leyendo o repetir.':'Rimaspa ñawinchayqa manam kunan kanchu. Qillqata ñawinchay utaq yapamanta yantay.',
+  'No se pudo transcribir el audio. Puedes escribir o volver a activar la voz.':'Rimayta manam qillqaman tikrayta atikunchu. Qillqay utaq yapamanta rimay.',
+
   'PERSONAL DE SALUD':'HAMPIQKUNA',
   'Bandeja de casos':'Unquqkunapa willakuyninkuna',
   'Selecciona un triaje para revisar sus datos y la respuesta correspondiente.':'Triajeta akllay willakuyninta kutichiynintapas qhawanaykipaq.',

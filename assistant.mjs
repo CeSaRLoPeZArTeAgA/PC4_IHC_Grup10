@@ -79,7 +79,7 @@ export async function replyTo({session,text,lang,persona,personality,provider='g
     if(/^(no|mana|corregir)/i.test(t)){s.index=0;s.slots={};s.confirmed=false;return end(s,question(s,0),'correccion')}
     return end(s,summary(s),'resumen');
   }
-  if(patterns.complex.test(t)&&consent){
+  if((patterns.complex.test(t)||(s.lang==='qu'&&/imarayku|imayna|imataq|imapaq/.test(t)))&&consent){
     const result=await askLLM({provider,system:safety,question:original,slots:s.slots,lang:s.lang,personality:s.personality,mode:s.mode});
     return end(s,result.text,result.route);
   }
@@ -90,14 +90,14 @@ export async function replyTo({session,text,lang,persona,personality,provider='g
   if(s.index===4)return end(s,summary(s)+(s.lang==='qu'?' ¿Allinchu?':' ¿Es correcta la información?'),'intent_resumen');
   return end(s,s.lang==='qu'?questionsQu[s.index]:localTurn(s.personality,s.index),'intent_pregunta');
 }
-function summary(s){const vals=keys.map(k=>`${k}: ${s.slots[k]||'—'}`).join('; ');return s.lang==='qu'?`Kaymi willakuyki: ${vals}. Hampiq qhawarinanpaqmi, manam unquy sutichaychu.`:`Resumen para revisión médica: ${clinicalNarrative(s)} No constituye un diagnóstico.`}
+function summary(s){const labels=s.lang==='qu'?['Nanay','Qallariy','Sinchi kay','Huk nanaykuna']:keys;const vals=keys.map((k,i)=>`${labels[i]}: ${s.slots[k]||'—'}`).join('; ');return s.lang==='qu'?`Kaymi willakuyki: ${vals}. Hampiq qhawarinanpaqmi, manam unquy sutichaychu.`:`Resumen para revisión médica: ${clinicalNarrative(s)} No constituye un diagnóstico.`}
 function end(s,msg,route){s.history.push({role:'assistant',text:msg});return output(s,msg,route)}
 export function forgetSession(id){sessions.delete(id)}
 export function confirmedSession(id){const s=sessions.get(id);return s?.confirmed&&s.index===4?s:null}
 
 /** Prompt de sistema completo: reglas de seguridad + personalidad graduable (Tarea 1). */
 export function assistantSystemPrompt(personality,lang='es',system=safety){
-  return system+'\n\n'+buildPersonalityPrompt(personality,lang);
+  return system+'\n\n'+buildPersonalityPrompt(personality,lang)+(lang==='qu'?'\nResponde exclusivamente en quechua sureño del Cusco (quz), nunca en español, incluso cuando la consulta esté en español. Si no puedes responder en quechua, devuelve exactamente: Ama hina kaychu, qillqayta atinki.':'');
 }
 
 export async function askLLM({provider,system=safety,question,slots={},lang='es',personality,persona,mode='rutina'}){
@@ -106,12 +106,12 @@ export async function askLLM({provider,system=safety,question,slots={},lang='es'
   const prompt='Modo de la sesión: '+mode+'.\nDatos declarados: '+JSON.stringify(slots)+'\nConsulta: '+question;
   try{
     if(provider==='gemini'){
-      const key=process.env.GEMINI_API_KEY;if(!key)return {text:'Gemini no está configurado; continúa con las preguntas de registro.',route:'sin_clave'};
+      const key=process.env.GEMINI_API_KEY;if(!key)return {text:lang==='qu'?'Mana kunan yanapay atikunchu. Qillqayta atinki.':'Gemini no está configurado; continúa con las preguntas de registro.',route:'sin_clave'};
       const model=process.env.GEMINI_MODEL||'gemini-2.5-flash';
       const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:systemText}]},contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.6,maxOutputTokens:300}}),signal:AbortSignal.timeout(18000)});
-      if(!r.ok)throw Error('Gemini HTTP '+r.status);const j=await r.json();return {text:j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join(' ').slice(0,1500)||'No pude responder.',route:'llm_gemini'};
+      if(!r.ok)throw Error('Gemini HTTP '+r.status);const j=await r.json();return {text:j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join(' ').slice(0,1500)||(lang==='qu'?'Mana kunan yanapay atikunchu. Qillqayta atinki.':'No pude responder.'),route:'llm_gemini'};
     }
-    const key=process.env.GROQ_API_KEY;if(!key)return {text:'Groq no está configurado; continúa con las preguntas de registro.',route:'sin_clave'};
+    const key=process.env.GROQ_API_KEY;if(!key)return {text:lang==='qu'?'Mana kunan yanapay atikunchu. Qillqayta atinki.':'Groq no está configurado; continúa con las preguntas de registro.',route:'sin_clave'};
     const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({model:process.env.GROQ_CHAT_MODEL||'openai/gpt-oss-120b',messages:[{role:'system',content:systemText},{role:'user',content:prompt}],temperature:0.6,max_tokens:330}),signal:AbortSignal.timeout(18000)});
     if(!r.ok)throw Error('Groq HTTP '+r.status);const j=await r.json();return {text:String(j.choices?.[0]?.message?.content||'No pude responder.').slice(0,1500),route:'llm_groq'};
   }catch{return {text:lang==='qu'?'Mana kunan yanapay atikunchu. Qillqayta atinki.':'El servicio de IA no está disponible. Continúa por texto o con las preguntas guiadas.',route:'llm_error'}}

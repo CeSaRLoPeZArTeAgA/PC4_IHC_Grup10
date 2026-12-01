@@ -14,6 +14,6 @@ test('Gemini: diagnostica HTTP 404 y no lo trata como error de micrófono',async
  };
  try{
   const r=await transcribeQuechua({key:'clave_de_prueba',audio:'ZGF0YQ==',mime:'audio/webm',preferred:'gemini-3.8-flash'});
-  assert.match(r.error,/404/);assert.ok(calls.some(url=>url.endsWith('/interactions')));
+  assert.equal(r.error,'VOICE_STT_UNAVAILABLE');assert.ok(r.attempts.some(a=>a.status===404));assert.ok(calls.some(url=>url.endsWith('/interactions')));
  }finally{globalThis.fetch=original}
 });
