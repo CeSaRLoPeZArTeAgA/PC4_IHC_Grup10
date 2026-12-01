@@ -75,9 +75,13 @@ export async function replyTo({session,text,lang,persona,personality,provider='g
   if(/^(resumen|resumir|que dije|mis sintomas)$/i.test(t))return end(s,summary(s),'intent_resumen');
   if(/^(hola|buenos dias|buenas tardes)$/i.test(t))return end(s,question(s,s.index)||summary(s),'intent_saludo');
   if(s.index>=4){
-    if(/^(?:(?:si\s*[,;]?\s*)?confirmo|si|correcto|allinmi|ari)[.!\s]*$/i.test(t)){s.confirmed=true;return end(s,s.lang==='qu'?'Willakuyqa chiqapchasqam. Hampiq runaman apachisqa.':'Información confirmada. El caso se registrará para revisión del personal de salud.','confirmacion')}
+    // PC4-CONFIRMACION-NATURAL-V2: acepta frases naturales ("sí, es correcto", "de acuerdo", "Ari, allinmi")
+    // siempre que no contengan negaciones ni pedidos de corrección.
+    const affirmative=/^(?:si|sip|ok|okay|vale|claro|correcto|exacto|perfecto|confirmo|confirmado|de acuerdo|asi es|esta bien|todo bien|todo esta bien|todo correcto|es correcto|esta correcto|ari|allinmi|chiqapmi|chiqap)\b/;
+    const negative=/\b(?:no|mana|pero|corregir|corrige|corrijo|correccion|cambiar|cambia|incorrect[oa]|equivocad[oa]|falta|error|mal)\b/;
+    if(affirmative.test(t)&&!negative.test(t)){s.confirmed=true;return end(s,s.lang==='qu'?'Willakuyqa chiqapchasqam. Hampiq runaman apachisqa.':'Información confirmada. El caso se registrará para revisión del personal de salud.','confirmacion')}
     if(/^(no|mana|corregir)/i.test(t)){s.index=0;s.slots={};s.confirmed=false;return end(s,question(s,0),'correccion')}
-    return end(s,summary(s),'resumen');
+    return end(s,s.lang==='qu'?summary(s)+' ¿Allinchu? «Ari» utaq «Mana» niy.':'No entendí si la información es correcta. Para guardar tu caso responde «sí» o «confirmo». Si algo está mal, di «corregir». '+summary(s),'resumen');
   }
   if((patterns.complex.test(t)||(s.lang==='qu'&&/imarayku|imayna|imataq|imapaq/.test(t)))&&consent){
     const result=await askLLM({provider,system:safety,question:original,slots:s.slots,lang:s.lang,personality:s.personality,mode:s.mode});

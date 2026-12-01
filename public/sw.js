@@ -1,4 +1,4 @@
-const cache='triagevoz-pc4-historial-resumen-v52-regresar-unico-v1-salir-historial-v1-botones-inferiores-v1-bandeja-cinco-filas-v1-responsive-v1-responsive-v2-buscador-medico-v1-buscador-v2-buscador-v3-buscador-v4-historial-fechas-v1-voz-servidor-v3'; // PC4-BANDEJA-CINCO-FILAS-V1
+const cache='triagevoz-pc4-historial-resumen-v52-regresar-unico-v1-salir-historial-v1-botones-inferiores-v1-bandeja-cinco-filas-v1-responsive-v1-responsive-v2-buscador-medico-v1-buscador-v2-buscador-v3-buscador-v4-historial-fechas-v1-voz-servidor-v3-fotos-merge-v1'; // PC4-BANDEJA-CINCO-FILAS-V1
 const assets=['/voice-live.js','/voice-pcm-worklet.js','/voice-client.js','/clinical-review.js','/','/index.html','/app.js','/vui.js','/navigation.js','/name-autocomplete.js','/i18n.js','/i18n-dictionary.js','/personality.js','/personality-ui.js','/styles.css','/doctor-avatar.jpg','/icon.svg','/icono-idiomas-aq.png','/manifest.webmanifest'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(cache).then(store=>store.addAll(assets)));

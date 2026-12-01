@@ -24,7 +24,6 @@ PC4_Respaldo_*/
 *.mov
 *.webm
 *.avi
-voice-engine/
 tests/
 assets/
 docs_pc2/
@@ -38,3 +37,7 @@ presentacion/
 APLICAR_*.mjs
 APLICAR_*.ps1
 BASE_COMPARTIDA_PATCH/
+
+.venv/
+**/__pycache__/
+.respaldo-voz-*/

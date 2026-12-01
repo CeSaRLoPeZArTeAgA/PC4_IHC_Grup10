@@ -9,7 +9,7 @@ const questions=[
 ['¿Cuándo comenzó la molestia?','¿Hace cuánto tiempo empezó?'],
 ['¿Qué intensidad tiene la molestia?','¿Es leve, moderada o muy fuerte? Es una percepción personal.'],
 ['¿Notas alguna otra molestia?','¿Hay algo más que quieras contar? Si no, escribe "no".']];
-let session={alias:'Paciente de prueba',region:'',answers:{motivo:'',inicio:'',intensidad:'',adicionales:''},summary:'',priority:''},question=0,step=0,sent=null;
+let session={alias:'Paciente de prueba',region:'',answers:{motivo:'',inicio:'',intensidad:'',adicionales:''},summary:'',priority:'',images:[]},question=0,step=0,sent=null;
 const zones=['Cabeza','Tórax','Abdomen','Espalda alta','Espalda baja (lumbar)','Nuca','Glúteos','Brazo izquierdo','Brazo derecho','Pierna izquierda','Pierna derecha','Otra zona'];
 let currentView='front';
 function switchView(view,auto=false){
@@ -200,11 +200,13 @@ function show(n){
   stopGuidedAudio();
   if(n!==4)pc4ReviewRun++;
   if(n!==3)clearTimeout(questionTimer);
+  if(n!==2)photoCameraStop();
   step=n;
-  for(const i of [0,1,3,4,5])$('p'+i).hidden=i!==n;
-  $('stage').textContent=n===5?'Estado de envío':('Paso '+({0:1,1:2,3:3,4:4}[n])+' de 4');
+  for(const i of [0,1,2,3,4,5])$('p'+i).hidden=i!==n;
+  $('stage').textContent=n===5?'Estado de envío':('Paso '+({0:1,1:2,2:3,3:4,4:5}[n])+' de 5');
   if(n===0){pc4ConsentBox.checked=false;pc4ReviewRun++;pc4ReviewNarrative=null;}
   if(n===3){pc4Consent.hidden=$('language').value==='qu';renderQuestion();}
+  if(n===2){$('photoSlot').append($('photoWidget'));renderPhotos();}
   if(n===4)renderReview();
   syncGuidedControls();
 }
@@ -268,8 +270,114 @@ $('zoneNext').onclick=()=>{
     return;
   }
   question=0;
-  show(3);
+  show(2);
 };
+
+// PC4-FOTOS-V1: paso opcional para adjuntar hasta 3 fotos de la molestia (golpe, herida, hinchazón).
+// Se comprimen en el navegador a JPEG (máx. 1280 px); al redibujarlas se descartan los metadatos (GPS, cámara).
+const PHOTO_MAX=3,PHOTO_SIDE=1280;
+let photoBusy=false;
+function photoDecode(file){
+  if(window.createImageBitmap)return createImageBitmap(file,{imageOrientation:'from-image'}).catch(()=>photoDecodeImg(file));
+  return photoDecodeImg(file);
+}
+function photoDecodeImg(file){
+  return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('formato'))};img.src=url;});
+}
+function photoToJpeg(src,w,h){
+  const scale=Math.min(1,PHOTO_SIDE/Math.max(w,h));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);
+  for(const quality of [0.82,0.7,0.55]){const url=canvas.toDataURL('image/jpeg',quality);if(url.length*0.75<1400000)return url;}
+  throw Error('tamaño');
+}
+async function photoCompress(file){
+  if(!/^image\//.test(file.type||'image/'))throw Error('formato');
+  const src=await photoDecode(file);
+  try{return photoToJpeg(src,src.width,src.height);}finally{src.close?.();}
+}
+// PC4-CAMARA-EN-VIVO-V1: "Tomar foto" enciende la cámara dentro de la página (laptop o celular).
+// Si el navegador no permite la cámara (p. ej. http sin HTTPS fuera de localhost), se usa la cámara del sistema.
+let photoStream=null,photoFacing='environment';
+const photoLiveSupported=()=>!!(window.isSecureContext&&navigator.mediaDevices?.getUserMedia);
+function photoCameraStop(){
+  photoStream?.getTracks().forEach(t=>t.stop());photoStream=null;
+  const video=$('photoVideo');if(video)video.srcObject=null;
+  $('photoCameraPanel').hidden=true;
+}
+async function photoCameraOpen(){
+  photoCameraStop();
+  $('photoStatus').textContent='Encendiendo la cámara… Si el navegador lo pide, pulsa «Permitir».';
+  try{
+    photoStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:photoFacing},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  }catch(e){
+    photoStream=null;
+    $('photoStatus').textContent=e?.name==='NotAllowedError'?'No se dio permiso para usar la cámara. Actívalo en el candado de la barra de direcciones o usa «Elegir de la galería».':e?.name==='NotFoundError'?'No se encontró ninguna cámara en este equipo. Usa «Elegir de la galería».':'No se pudo encender la cámara (puede estar en uso por otra aplicación). Usa «Elegir de la galería».';
+    return;
+  }
+  if(!$('photoWidget').offsetParent){photoCameraStop();return;}
+  const video=$('photoVideo');video.srcObject=photoStream;
+  $('photoCameraPanel').hidden=false;
+  const cams=await navigator.mediaDevices.enumerateDevices().then(d=>d.filter(x=>x.kind==='videoinput').length).catch(()=>1);
+  $('photoSwitch').hidden=cams<2;
+  $('photoStatus').textContent='Apunta la cámara a la zona de la molestia y pulsa «Capturar».';
+  $('photoShoot').focus();
+}
+$('photoShoot').onclick=()=>{
+  const video=$('photoVideo');
+  if(!photoStream||!video.videoWidth){$('photoStatus').textContent='La cámara aún se está preparando. Inténtalo de nuevo.';return;}
+  try{session.images.push(photoToJpeg(video,video.videoWidth,video.videoHeight));}
+  catch{$('photoStatus').textContent='No se pudo capturar la foto. Inténtalo de nuevo.';return;}
+  photoCameraStop();renderPhotos();msg('Foto capturada.');
+};
+$('photoSwitch').onclick=()=>{photoFacing=photoFacing==='environment'?'user':'environment';photoCameraOpen();};
+$('photoCameraClose').onclick=()=>{photoCameraStop();renderPhotos();};
+window.addEventListener('pagehide',photoCameraStop);
+// PC4-FOTOS-VOZ-V1: el asistente de voz reutiliza el mismo componente de fotos.
+new MutationObserver(()=>photoCameraStop()).observe(document.body,{attributes:true,attributeFilter:['data-screen']});
+window.triagePhotos={
+  mount(container){container.append($('photoWidget'));renderPhotos();},
+  list:()=>Array.isArray(session.images)?session.images.slice():[],
+  reset(){photoCameraStop();session.images=[];renderPhotos();}
+};
+function renderPhotos(){
+  if(!Array.isArray(session.images))session.images=[];
+  const list=$('photoList'),n=session.images.length;
+  list.replaceChildren();
+  session.images.forEach((url,i)=>{
+    const li=document.createElement('li'),img=document.createElement('img'),remove=document.createElement('button');
+    img.src=url;img.alt='Foto '+(i+1)+' de la molestia';
+    remove.type='button';remove.textContent='✕ Quitar';remove.setAttribute('aria-label','Quitar foto '+(i+1));
+    remove.onclick=()=>{session.images.splice(i,1);recordCorrection('Foto quitada');renderPhotos();$('photoStatus').textContent='Foto quitada.';};
+    li.append(img,remove);list.append(li);
+  });
+  const full=n>=PHOTO_MAX;
+  $('photoCamera').disabled=$('photoGallery').disabled=full||photoBusy;
+  $('photoNext').disabled=photoBusy;
+  $('photoNext').textContent=n?'Continuar con '+n+' foto'+(n>1?'s':'')+' →':'Continuar sin fotos →';
+  if(!photoBusy)$('photoStatus').textContent=full?'Llegaste al máximo de '+PHOTO_MAX+' fotos. Quita una si quieres cambiarla.':n?'Tienes '+n+' de '+PHOTO_MAX+' fotos. Puedes añadir otra o continuar.':'Aún no has añadido fotos. Este paso es opcional.';
+}
+async function photoAdd(files){
+  if(!Array.isArray(session.images))session.images=[];
+  const room=PHOTO_MAX-session.images.length,list=[...files].slice(0,Math.max(0,room));
+  if(!list.length)return;
+  photoBusy=true;renderPhotos();$('photoStatus').textContent='Preparando foto…';
+  let failed=0;
+  for(const file of list){try{session.images.push(await photoCompress(file));}catch{failed++;}}
+  photoBusy=false;renderPhotos();
+  if(failed)$('photoStatus').textContent=(failed===1?'No se pudo usar una de las fotos.':'No se pudieron usar '+failed+' fotos.')+' Intenta con otra foto en formato JPG o PNG.';
+  else if(files.length>list.length)$('photoStatus').textContent='Solo se añadieron '+list.length+' foto(s): el máximo es '+PHOTO_MAX+'.';
+  else msg(list.length===1?'Foto añadida.':list.length+' fotos añadidas.');
+}
+for(const [button,input] of [['photoCamera','photoCameraInput'],['photoGallery','photoGalleryInput']]){
+  $(button).onclick=()=>{
+    if(photoBusy)return;
+    if(button==='photoCamera'&&photoLiveSupported()){photoCameraOpen();return;}
+    photoCameraStop();$(input).click();
+  };
+  $(input).onchange=async e=>{const files=e.target.files;await photoAdd(files||[]);e.target.value='';};
+}
+$('photoNext').onclick=()=>{if(photoBusy)return;photoCameraStop();question=0;show(3);};
 
 document.querySelectorAll('[data-back]').forEach(b=>{
   if(b.id!=='btnCorrectRegion'){
@@ -324,7 +432,7 @@ $('qBack').onclick=()=>{
   clearTimeout(questionTimer);
   recordCorrection('Retroceso en entrevista guiada');
   if($('answer').value.trim())session.answers[keys[question]]=$('answer').value.trim();
-  if(question>0){question--;renderQuestion()}else show(1);
+  if(question>0){question--;renderQuestion()}else show(2);
 };
 
 $('dictate').onclick=()=>dictate($('answer'),$('dictate'));
@@ -350,6 +458,7 @@ function renderReview(){
  const entries=[['Paciente',session.nombre||session.alias],['DNI',session.dni||'—']];
  if(qu){entries.push(['Zona confirmada',session.region],['Molestia',session.answers.motivo],['Inicio',session.answers.inicio],['Intensidad declarada',session.answers.intensidad],['Síntomas adicionales',session.answers.adicionales]);}
  else{entries.push(['Región anatómica seleccionada',r.region],['Localización sintomática referida',r.location||'No precisada'],['Motivo de consulta',r.reason],['Tiempo de evolución',r.onset],['Intensidad referida',r.intensity],['Síntomas asociados',r.associated]);if(r.discordance)entries.push(['Observación clínica',r.discordance]);entries.push(['Resumen clínico',r.summary],['Valoración',r.observation]);}
+ entries.push([qu?'Fotos':'Fotos adjuntas',session.images?.length?session.images.length+' foto(s)':'Ninguna']);
  entries.push(['Ritmo de respuesta',userProfile.rhythm==='pausado'?'Pausado (>10s por pregunta)':'Normal (≤10s)'],['Correcciones registradas',String(userProfile.errorCount||0)]);
  details($('review'),entries);
  let correct=$('pc4ReviewCorrect');if(!correct){correct=document.createElement('button');correct.id='pc4ReviewCorrect';correct.type='button';correct.style.marginInlineEnd='12px';$('summarize').before(correct);}
@@ -376,7 +485,7 @@ function renderReview(){
 
 async function api(url,options){const r=await fetch(url,options);let d=await r.json();if(!r.ok)throw Error(d.error||'No fue posible completar la acción');return d}
 const jsonPost=(url,data)=>api(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
-$('summarize').onclick=async()=>{const b=$('summarize');b.disabled=true;b.classList.add('pc4-working');b.setAttribute('aria-busy','true');try{const d=await jsonPost('/api/llm',{...session,lang:voiceLang(),pc4LocalReview:$('language').value==='es'});if(pc4ReviewNarrative&&pc4ReviewNarrative.snapshot===JSON.stringify({region:session.region,answers:session.answers})&&$('language').value==='es'){d.summary=pc4ReviewNarrative.summary;d.mode=pc4ReviewNarrative.mode;}session.summary=d.summary;session.priority=d.priority;$('summaryText').textContent=d.summary;$('summaryMode').textContent='Procedencia: '+(['gemini','groq'].includes(d.mode)?'LLM remoto':'procesamiento local')+'. '+(d.warning||d.disclaimer||'');$('result').hidden=false;msg('Ya está disponible el resumen del relato ficticio.')}catch(e){alert(e.message)}finally{b.disabled=false;b.classList.remove('pc4-working');b.removeAttribute('aria-busy')}};
+$('summarize').onclick=async()=>{const b=$('summarize');b.disabled=true;b.classList.add('pc4-working');b.setAttribute('aria-busy','true');try{const d=await jsonPost('/api/llm',{...session,images:undefined,lang:voiceLang(),pc4LocalReview:$('language').value==='es'});if(pc4ReviewNarrative&&pc4ReviewNarrative.snapshot===JSON.stringify({region:session.region,answers:session.answers})&&$('language').value==='es'){d.summary=pc4ReviewNarrative.summary;d.mode=pc4ReviewNarrative.mode;}session.summary=d.summary;session.priority=d.priority;$('summaryText').textContent=d.summary;$('summaryMode').textContent='Procedencia: '+(['gemini','groq'].includes(d.mode)?'LLM remoto':'procesamiento local')+'. '+(d.warning||d.disclaimer||'');$('result').hidden=false;msg('Ya está disponible el resumen del relato ficticio.')}catch(e){alert(e.message)}finally{b.disabled=false;b.classList.remove('pc4-working');b.removeAttribute('aria-busy')}};
 $('edit').onclick=()=>{
   recordCorrection('Regreso a editar entrevista desde el resumen');
   question=0;
@@ -398,12 +507,12 @@ $('send').onclick=async()=>{
     $('result').hidden=true;show(5);
   }catch(e){
     $('delivery').textContent='Pendiente de envío: '+e.message;
-    localStorage.setItem('triagevoz_borrador_ficticio',JSON.stringify(session));
+    try{localStorage.setItem('triagevoz_borrador_ficticio',JSON.stringify({...session,images:[]}));}catch{}
     alert('No fue posible guardar el triaje. Se conserva el borrador ficticio en este navegador.');
   }finally{button.disabled=false}
 };
 async function refresh(){if(!sent)return;try{sent=await api('/api/cases/by-code?code='+encodeURIComponent(sent.code));$('receipt').textContent=sent.replies?.length?'🟢 Atendido: hay una respuesta del personal de salud.':'🟡 Triaje registrado: en espera de respuesta del personal de salud.';$('doctorResponse').replaceChildren();for(const r of sent.replies||[]){const p=document.createElement('p');p.className='confirm';p.textContent=r.author+': '+r.message;$('doctorResponse').append(p)}}catch(e){$('receipt').textContent='No es posible consultar el estado del caso: '+e.message}}
-$('refresh').onclick=refresh;$('restart').onclick=()=>{stopGuidedAudio();localStorage.removeItem('triagevoz_ultimo_caso_demo');session={alias:'Paciente de prueba',region:'',answers:{motivo:'',inicio:'',intensidad:'',adicionales:''},summary:'',priority:''};sent=null;$('region').value='';$('doctorResponse').replaceChildren();$('result').hidden=true;show(0)};
+$('refresh').onclick=refresh;$('restart').onclick=()=>{stopGuidedAudio();localStorage.removeItem('triagevoz_ultimo_caso_demo');session={alias:'Paciente de prueba',region:'',answers:{motivo:'',inicio:'',intensidad:'',adicionales:''},summary:'',priority:'',images:[]};sent=null;$('region').value='';$('doctorResponse').replaceChildren();$('result').hidden=true;show(0)};
 // PC4-RESET-BORRADOR-LOCAL
 window.triageResetPatientDraft=()=>{
   clearTimeout(questionTimer);
@@ -462,6 +571,18 @@ $('doctorDetailBack').onclick=()=>doctorGoBoard();
 // Reutiliza el flujo existente: volver al inicio invalida la sesión médica.
 $('doctorBoardBack').onclick=()=>window.triageNavigate?.('welcome');
 
+function renderDoctorImages(c){
+ const n=Math.max(0,Math.min(3,Number(c.imageCount)||0)),box=$('caseImages');
+ box.replaceChildren();$('caseImagesSection').hidden=!n;
+ for(let i=0;i<n;i++){
+  const url='/api/cases/image?code='+encodeURIComponent(c.code)+'&n='+i;
+  const a=document.createElement('a'),img=document.createElement('img');
+  a.href=url;a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Abrir foto '+(i+1)+' de '+n+' en tamaño completo');
+  img.src=url;img.loading='lazy';img.alt='Foto '+(i+1)+' enviada por el paciente ('+(c.region||'zona no indicada')+')';
+  img.onerror=()=>{a.replaceWith(Object.assign(document.createElement('p'),{className:'helper',textContent:'No se pudo cargar la foto '+(i+1)+'.'}))};
+  a.append(img);box.append(a);
+ }
+}
 function docRender(c){
  doctorSyncDetailControls(true);
  doctorCase=c;
@@ -486,6 +607,8 @@ function docRender(c){
   ['Adicionales',answers.adicionales],
   ['Resumen generado',c.summary]
  ]);
+ // PC4-FOTOS-V1: galería de fotos del paciente (ruta protegida por la sesión médica).
+ renderDoctorImages(c);
  $('doctorReplyCompose').hidden=attended;
  $('message').value='';
  $('replyState').textContent=attended?'Respuesta guardada en la base de datos.':'Revisa el borrador antes de enviarlo.';

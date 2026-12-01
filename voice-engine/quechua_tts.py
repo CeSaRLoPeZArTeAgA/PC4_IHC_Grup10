@@ -1,5 +1,5 @@
 """Motor académico local de TTS Cusco. No almacena solicitudes ni expone el servidor fuera de localhost por defecto."""
-import os, io, json, wave, hmac, threading
+import os, io, json, wave, hmac, threading, socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 MODEL = 'facebook/mms-tts-quz'
 
@@ -23,6 +23,9 @@ def handler_for(synth, token=''):
     lock = threading.Lock()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_): pass
+        def do_GET(self):
+            if self.path != '/healthz': return self.send_error(404)
+            self.send_response(200); self.send_header('Content-Length','2'); self.end_headers(); self.wfile.write(b'OK')
         def do_POST(self):
             if self.path != '/speak': return self.send_error(404)
             if token and not hmac.compare_digest(self.headers.get('Authorization',''), 'Bearer '+token): return self.send_error(401)
@@ -41,4 +44,10 @@ if __name__=='__main__':
     if host not in ('127.0.0.1','localhost') and not token: raise SystemExit('Configura VOICE_QU_TTS_TOKEN antes de exponer el servicio.')
     synth=load_engine()
     print('Motor quechua listo:', MODEL, flush=True)
-    ThreadingHTTPServer((host,int(os.environ.get('QU_TTS_PORT','8765'))),handler_for(synth,token)).serve_forever()
+    class Server(ThreadingHTTPServer):
+        address_family = socket.AF_INET6 if ':' in host else socket.AF_INET
+        def server_bind(self):
+            if self.address_family == socket.AF_INET6:
+                self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+            super().server_bind()
+    Server((host,int(os.environ.get('QU_TTS_PORT',os.environ.get('PORT','8765')))),handler_for(synth,token)).serve_forever()

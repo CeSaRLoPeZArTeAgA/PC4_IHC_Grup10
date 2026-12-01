@@ -794,3 +794,24 @@ body.high #doctor #pc4DoctorSearch .pc4-search-grid :is(input,select):focus-visi
 #doctor #pc4DoctorSearch .pc4-search-actions{align-items:stretch;}
 #doctor #pc4DoctorSearch .pc4-search-actions button{height:auto;min-height:48px;font:inherit;font-weight:650;}
 @media(max-width:550px){#doctor #pc4DoctorSearch .pc4-search-grid{grid-template-columns:minmax(0,1fr);gap:12px;}#doctor #pc4DoctorSearch .pc4-search-grid :is(input,select){font-size:max(16px,1em);}}
+
+/* PC4-FOTOS-V1 */
+.photo-actions{flex-wrap:wrap}
+.photo-list{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.photo-list li{display:flex;flex-direction:column;gap:6px;background:#f3f9fa;border:1px solid #cfe3e7;border-radius:12px;padding:6px}
+.photo-list img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.photo-list button{min-height:44px}
+.case-images-section{margin-top:16px}
+.case-images{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.case-images a{display:block;border-radius:10px;overflow:hidden;border:1px solid #cfe3e7}
+.case-images a:focus-visible{outline:3px solid #12637d;outline-offset:2px}
+.case-images img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+/* PC4-CAMARA-EN-VIVO-V1 */
+.photo-camera{margin:12px 0;padding:10px;border:1px solid #cfe3e7;border-radius:14px;background:#0d2a33}
+.photo-camera video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:block;object-fit:contain}
+.photo-camera .actions{margin-top:10px;flex-wrap:wrap}
+.photo-camera .actions button:not(.primary){background:#fff}
+/* PC4-FOTOS-VOZ-V1 */
+.voice-photos{margin:16px 0;padding:14px;border:1px solid #cfe3e7;border-radius:14px;background:#f7fbfc}
+.voice-photos h3{margin:0 0 6px}
+.voice-photos .photo-widget .actions{flex-wrap:wrap}
