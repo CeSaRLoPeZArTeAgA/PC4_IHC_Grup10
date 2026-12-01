@@ -12,11 +12,11 @@ export function blobBase64(blob){return new Promise((resolve,reject)=>{const rd=
 export async function transcribeBlob(blob,lang,signal){const start=performance.now();const data=await voicePost('transcribe',{audio:await blobBase64(blob),mime:blob.type,lang},signal);console.info('[voice:timing]',{lang,model:data.model,normalizeMs:data.normalizeMs,sttMs:data.sttMs,totalMs:Math.round(performance.now()-start)});return data;}
 export function voiceErrorMessage(e){if(e?.code==='VOICE_STT_UNAVAILABLE'||e?.code==='VOICE_STT_AUTH'||e?.status===503)return 'El servicio de voz está temporalmente ocupado o no disponible. Intenta nuevamente o escribe.';if(e?.name==='NotAllowedError'||e?.name==='NotFoundError')return 'No fue posible iniciar el micrófono. Usa el teclado.';return 'El dictado no fue reconocido. Puedes continuar por escrito.';}
 export function prefetchVoice(text,lang){return voicePost('speak',{text,lang}).catch(()=>null);}
-export function guidedSilenceMs(rhythm){return rhythm==='pausado'?3000:1500;}
+export function guidedSilenceMs(rhythm){return rhythm==='pausado'?950:650;}
 
 export function playVoice(text,lang,{signal,onPlaying,rate=1}={}){
  return (async()=>{
-  const data=await voicePost('speak',{text,lang},signal);if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+  let data;try{data=await voicePost('speak',{text,lang},signal)}catch(e){if(!signal?.aborted)console.warn('[voice:tts]',{lang,status:e.status,code:e.code||e.name});throw e;}if(signal?.aborted)throw new DOMException('Aborted','AbortError');
   if(data.lang!==lang||data.mime!=='audio/wav'||!data.audio)throw Error('Respuesta de voz inválida');
   const bytes=Uint8Array.from(atob(data.audio),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:data.mime}));
   try{await new Promise((resolve,reject)=>{
@@ -28,7 +28,7 @@ export function playVoice(text,lang,{signal,onPlaying,rate=1}={}){
  })();
 }
 // Captura con VAD acústico, parada manual y límite de duración; libera pistas siempre.
-export function captureVoice({lang="qu",silenceMs=1500,maxMs=45000,onState=()=>{},onBlob,onError}){
+export function captureVoice({lang="qu",silenceMs=650,maxMs=45000,onState=()=>{},onBlob,onError}){
  let stream,ctx,rec,interval,timeout,closed=false,stopping=false,parts=[],live=null,heard=false,last=0;
  const release=()=>{clearInterval(interval);clearTimeout(timeout);stream?.getTracks().forEach(t=>t.stop());if(ctx)void ctx.close().catch(()=>{});};
  const fail=e=>{if(closed)return;closed=true;live?.cancel();release();onError?.(e);};

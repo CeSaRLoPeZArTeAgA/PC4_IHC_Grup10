@@ -12,7 +12,7 @@ export function startLiveCapture(ctx,stream,lang,{fetcher=globalThis.fetch}={}){
   if(!ctx?.audioWorklet||!globalThis.AudioWorkletNode||ctx.sampleRate<16000)throw Error('Live not supported');
   // Abrir conexión y configurar captura en paralelo. Si llegan muestras antes de
   // setup, se mantienen unos bloques en memoria y se envían al obtener id.
-  const session=request('start',{lang}).then(r=>{id=r.id;if(ended||failed)cancelRemote();else flush();}).catch(()=>{failed=true;});
+  const session=request('start',{lang}).then(r=>{id=r.id;if(failed)cancelRemote();else flush();}).catch(()=>{failed=true;});
   await ctx.audioWorklet.addModule('/voice-pcm-worklet.js');if(ended){markAttached(false);await session;return;}
   source=ctx.createMediaStreamSource(stream);node=new AudioWorkletNode(ctx,'voice-pcm');gain=ctx.createGain();gain.gain.value=0;source.connect(node);node.connect(gain);gain.connect(ctx.destination);
   node.port.onmessage=e=>{if(ended||failed)return;batches.push(e.data);count+=e.data.byteLength;if(count>32000&&!id){failed=true;cancelRemote();return}if(count>=6400)flush()};
@@ -21,7 +21,8 @@ export function startLiveCapture(ctx,stream,lang,{fetcher=globalThis.fetch}={}){
  return {attached,async finish(){ended=true;await ready;flush();dispose();await chain;if(failed||!id){cancelRemote();return null}try{return await request('finish',{id})}catch{cancelRemote();return null}},cancel(){ended=true;failed=true;dispose();cancelRemote()},ready};
 }
 export async function liveOrRest(live,blob,lang,signal,rest){
- let data=null;const abort=()=>live?.cancel?.();signal?.addEventListener('abort',abort,{once:true});try{if(signal?.aborted)abort();else if(live)data=await live.finish()}catch{}finally{signal?.removeEventListener('abort',abort)}
+ let data=null,timer,resolveAbort;const aborted=new Promise(r=>{resolveAbort=r});const abort=()=>{live?.cancel?.();resolveAbort(null)};
+ signal?.addEventListener('abort',abort,{once:true});try{if(signal?.aborted)abort();else if(live){data=await Promise.race([Promise.resolve().then(()=>live.finish()),new Promise(r=>{timer=setTimeout(()=>{live.cancel?.();r(null)},900)}),aborted]);}}catch{live?.cancel?.()}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  if(signal?.aborted)throw new DOMException('Aborted','AbortError');
  if(data?.text?.trim()&&data.lang===lang){console.info('[voice:timing]',{transport:'live',model:data.model,finalizeMs:data.finalizeMs,totalMs:data.totalMs});return data;}
  console.info('[voice:timing]',{transport:'rest-fallback',lang});return rest(blob,lang,signal);

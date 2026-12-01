@@ -1,5 +1,5 @@
 import {startLiveCapture} from './voice-live.js';
-import {audioMime,transcribeBlob,liveOrRest,playVoice,voiceErrorMessage} from './voice-client.js';
+import {audioMime,transcribeBlob,liveOrRest,playVoice,voiceErrorMessage,guidedSilenceMs} from './voice-client.js';
 // Voz continua por turnos: VAD en navegador, transcripción servidor, intents/LLM y TTS.
 // Una única PWA y un único servidor HTTP. No hay transcripción de micrófono persistente.
 import {mountPersonalityPanel} from './personality-ui.js';
@@ -128,7 +128,7 @@ function disableVoice(){voiceRequest++;transcriptionController?.abort();transcri
 async function listen(){
  if(!voiceEnabled||!session||busy||!micStream||recorder?.state==='recording')return;
  const mime=audioMime();const generation=voiceRequest,language=lang();
- const parts=[];let heard=false,silentSince=0,started=performance.now();
+ const parts=[];let heard=false,silentSince=0,started=performance.now();const silenceMs=guidedSilenceMs(personaPanel.get().personality.paciencia>=7?'pausado':'normal');
  recorder=new MediaRecorder(micStream,{...(mime?{mimeType:mime}:{}),audioBitsPerSecond:48000});
  source=ctx.createMediaStreamSource(micStream);const analyser=ctx.createAnalyser();analyser.fftSize=2048;source.connect(analyser);
  const signal=new Float32Array(analyser.fftSize);const current=recorder;const live=startLiveCapture(ctx,micStream,language);await live.attached;if(generation!==voiceRequest||!voiceEnabled||recorder!==current){live.cancel();return;}
@@ -136,24 +136,24 @@ async function listen(){
  current.onstop=async()=>{
    if(busy){live.cancel();return;} // Un envío por texto nunca reenvía una grabación anterior.
    if(generation!==voiceRequest||!voiceEnabled||!heard||!parts.length){live.cancel();if(voiceEnabled&&!busy)setTimeout(listen,300);return}
-   status('Transcribiendo');busy=true;
+   status('Transcribiendo');busy=true;const stoppedAt=performance.now();
    try{
      const blob=new Blob(parts,{type:current.mimeType||'audio/webm'});
      const controller=new AbortController();transcriptionController=controller;const data=await liveOrRest(live,blob,language,controller.signal,transcribeBlob);if(transcriptionController===controller)transcriptionController=null;
      if(generation!==voiceRequest||language!==lang()){busy=false;return;}
      if(data.error)throw Error(data.error);
      if(!data.text?.trim())throw Error('No se reconocieron palabras.');
-     el('vuiInput').value=data.text;
+     console.info('[voice:latency]',{lang:language,transport:data.transport||'rest',silenceMs,afterStopMs:Math.round(performance.now()-stoppedAt)});el('vuiInput').value=data.text;
    }catch(e){if(generation!==voiceRequest){busy=false;return;}disableVoice();notice(voiceErrorMessage(e));status('Puedes escribir');busy=false;return}
    busy=false;send(el('vuiInput').value);
  };
- current.start(250);status('Escuchando');
+ current.start(100);status('Escuchando');
  function frame(){
    if(current.state!=='recording'||!voiceEnabled)return;
    analyser.getFloatTimeDomainData(signal);let sum=0;for(const v of signal)sum+=v*v;const rms=Math.sqrt(sum/signal.length);
    const now=performance.now();if(rms>0.022){heard=true;silentSince=0}
    else if(heard&&!silentSince)silentSince=now;
-   if((heard&&silentSince&&now-silentSince>1150&&now-started>900)||now-started>14000){stopRecording();return}
+   if((heard&&silentSince&&now-silentSince>=silenceMs&&now-started>900)||now-started>14000){stopRecording();return}
    monitor=requestAnimationFrame(frame);
  }
  monitor=requestAnimationFrame(frame);

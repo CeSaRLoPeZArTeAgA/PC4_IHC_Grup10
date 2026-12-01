@@ -138,7 +138,7 @@ function syncGuidedControls(){
  $('simplify').disabled=guidedListening;
 }
 function stopGuidedAudio(){
- cancelGuidedHelp();guidedDictationCleanup?.();guidedDictationCleanup=null;guidedDictationStop=null;
+ guidedVoiceNotice();cancelGuidedHelp();guidedDictationCleanup?.();guidedDictationCleanup=null;guidedDictationStop=null;
  const old=guidedRecognition;guidedRecognition=null;guidedListening=false;
  if(old){try{old.abort()}catch{}}
  const speech=guidedSpeech;guidedSpeech=null;guidedSpeaking=false;
@@ -149,12 +149,17 @@ function stopGuidedAudio(){
 window.triageStopGuidedAudio=stopGuidedAudio;
 function voiceLang(){return $('language').value==='qu'?'qu':'es';}
 function guidedText(s,lang){if(lang!=='qu')return s;if(s.startsWith('Seleccionaste ')){const z=s.slice('Seleccionaste '.length);return 'Akllarqanki: '+(QUECHUA[z]||'kurpu kiti');}return translateUiText(s,'qu');}
+function guidedVoiceNotice(text=''){
+ let node=$('pc4VoiceNotice');if(!node){node=document.createElement('p');node.id='pc4VoiceNotice';node.className='helper';node.setAttribute('role','status');node.setAttribute('aria-live','polite');}
+ const panel=$('p'+step);if(panel&&!panel.contains(node))panel.append(node);
+ node.textContent=text?translateUiText(text,voiceLang()):'';node.hidden=!text;
+}
 function msg(s,button=null){
  if(guidedListening||(!userProfile.speak&&!button))return;
  const prior=guidedSpeech;guidedSpeech=null;if(prior){prior.controller.abort();activeControl(prior.button,false);}
- const controller=new AbortController(),lang=voiceLang(),text=guidedText(s,lang);
+ const controller=new AbortController(),lang=voiceLang(),text=guidedText(s,lang);guidedVoiceNotice();
  cancelGuidedHelp();guidedSpeech={controller,button};guidedSpeaking=true;activeControl(button,true);syncGuidedControls();
- void playVoice(text,lang,{signal:controller.signal,rate:userProfile.rhythm==='pausado'?0.88:1}).catch(()=>{if(!controller.signal.aborted)alert('La lectura por voz no está disponible. Puedes continuar leyendo o repetir.');}).finally(()=>{if(guidedSpeech?.controller!==controller)return;guidedSpeech=null;guidedSpeaking=false;activeControl(button,false);syncGuidedControls();armGuidedHelp();if(lang==='qu'&&userProfile.speak&&step===3&&question+1<questions.length&&s===questions[question][0])void prefetchVoice(guidedText(questions[question+1][0],lang),lang);});
+ void playVoice(text,lang,{signal:controller.signal,rate:userProfile.rhythm==='pausado'?0.88:1}).catch(()=>{if(!controller.signal.aborted)guidedVoiceNotice('La lectura por voz no está disponible. Puedes continuar leyendo o repetir.');}).finally(()=>{if(guidedSpeech?.controller!==controller)return;guidedSpeech=null;guidedSpeaking=false;activeControl(button,false);syncGuidedControls();armGuidedHelp();if(userProfile.speak&&step===3&&question+1<questions.length&&s===questions[question][0])void prefetchVoice(guidedText(questions[question+1][0],lang),lang);});
 }
 $('language').addEventListener('change',stopGuidedAudio);
 $('speak').addEventListener('change',()=>{if(!$('speak').checked)stopGuidedAudio();});
@@ -250,11 +255,11 @@ function dictate(target,button){
  if(guidedRecognition){if(guidedRecognition.button===button)guidedDictationStop?.();return;}
  cancelGuidedHelp();const controller=new AbortController(),lang=voiceLang(),base=target.id==='region'?'':target.value.trim();
  const token={button,abort:()=>{controller.abort();capture?.cancel();}};let capture;
- guidedRecognition=token;guidedListening=true;activeControl(button,true);syncGuidedControls();
+ guidedVoiceNotice();guidedRecognition=token;guidedListening=true;activeControl(button,true);syncGuidedControls();
  const current=()=>guidedRecognition===token&&!controller.signal.aborted&&voiceLang()===lang;
  const finish=()=>{if(guidedRecognition!==token)return;guidedRecognition=null;guidedDictationCleanup=null;guidedDictationStop=null;guidedListening=false;activeControl(button,false);syncGuidedControls();armGuidedHelp();};
- const fail=e=>{if(!current())return;finish();alert(voiceErrorMessage(e));};
- capture=captureVoice({lang,silenceMs:guidedSilenceMs(userProfile.rhythm),maxMs:45000,onError:fail,onBlob:async (blob,live)=>{if(!current()){live?.cancel();return;}guidedDictationStop=null;try{const data=await liveOrRest(live,blob,lang,controller.signal,(...args)=>transcribeBlob(...args));if(!current())return;if(!data.text?.trim())throw Error('Sin palabras');target.value=[base,data.text.trim()].filter(Boolean).join(' ');target.dispatchEvent(new Event('input',{bubbles:true}));finish();}catch(e){fail(e);}}});
+ const fail=e=>{if(!current())return;finish();guidedVoiceNotice(voiceErrorMessage(e));};
+ capture=captureVoice({lang,silenceMs:guidedSilenceMs(userProfile.rhythm),maxMs:45000,onError:fail,onBlob:async (blob,live)=>{if(!current()){live?.cancel();return;}guidedDictationStop=null;guidedVoiceNotice('Transcribiendo');const stoppedAt=performance.now();try{const data=await liveOrRest(live,blob,lang,controller.signal,(...args)=>transcribeBlob(...args));if(!current())return;if(!data.text?.trim())throw Error('Sin palabras');console.info('[voice:latency]',{lang,transport:data.transport||'rest',silenceMs:guidedSilenceMs(userProfile.rhythm),afterStopMs:Math.round(performance.now()-stoppedAt)});target.value=[base,data.text.trim()].filter(Boolean).join(' ');target.dispatchEvent(new Event('input',{bubbles:true}));guidedVoiceNotice();finish();}catch(e){fail(e);}}});
  guidedDictationCleanup=()=>token.abort();guidedDictationStop=()=>capture.stop();
 }
 document.querySelectorAll('[data-saytarget]').forEach(b=>b.onclick=()=>dictate($(b.dataset.saytarget),b));

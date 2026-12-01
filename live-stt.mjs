@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 // Sesiones efímeras; no persistir audio ni transcripciones. Node >=22.13.
-export function createLiveRelay({Socket=globalThis.WebSocket, env=process.env, maxSessions=8, idleMs=20000, finishMs=2200}={}){
+export function createLiveRelay({Socket=globalThis.WebSocket, env=process.env, maxSessions=8, idleMs=20000, finishMs=700}={}){
  const sessions=new Map();
  const fail=(code,status=503)=>({status,body:{error:code}});
  const ok=body=>({status:200,body});
@@ -51,8 +51,8 @@ export function createLiveRelay({Socket=globalThis.WebSocket, env=process.env, m
     s.send({realtimeInput:{audioStreamEnd:true}});
     // No usar hipótesis intermedias como texto definitivo. Esperar ventana breve
     // después del fin local; si queda hipótesis pendiente, usar REST completo.
-    const deadline=Date.now()+finishMs;while(Date.now()<deadline&&!s.error){await new Promise(r=>setTimeout(r,50));if(s.final.length&&!s.partial&&s.lastFinal>=begin&&Date.now()-s.lastFinal>=300)break;}
-    if(s.error||s.partial||!s.final.length||s.bytes===0)return fail('VOICE_LIVE_INCOMPLETE');
+    const deadline=begin+finishMs;while(Date.now()<deadline&&!s.error){await new Promise(r=>setTimeout(r,50));if(s.final.length&&!s.partial&&s.lastFinal>=begin&&Date.now()-s.lastFinal>=120)break;}
+    if(s.error||s.partial||!s.final.length||s.bytes===0||s.lastFinal<begin)return fail('VOICE_LIVE_INCOMPLETE');
     return ok({text:s.final.join(' '),lang:s.lang,model:s.model,transport:'live',finalizeMs:Date.now()-begin,totalMs:Date.now()-s.began,experimental:true});
    }catch{return fail('VOICE_LIVE_UNAVAILABLE')}finally{close(s)}
   }
