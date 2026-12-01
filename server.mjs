@@ -267,7 +267,10 @@ if(req.method==='POST'&&u.pathname==='/api/assistant/start'){
  return send(res,200,newSession(b.lang,b.persona,b.personality,{dni,nombre:pc4UpperPatientName(nombre)}));
 }
 if(req.method==='POST'&&u.pathname==='/api/assistant/reply'){
- const b=await read(req),result=await replyTo(b);
+ // PC4-FOTOS-VOZ-V1: las fotos se validan antes de avanzar la conversación.
+ const b=await readCaseBody(req),photos=parseCaseImages(b.images);
+ if(photos.error)return send(res,422,{error:photos.error});
+ const result=await replyTo(b);
  if(result.route==='confirmacion'){
   const s=confirmedSession(result.session);
   if(s){
@@ -276,9 +279,9 @@ if(req.method==='POST'&&u.pathname==='/api/assistant/reply'){
     if(validDni(s.patient?.dni)&&pc4IdentityConflict(s.patient.dni,s.patient.nombre))return send(res,409,{error:'Este DNI ya tiene un nombre asociado. Utiliza el nombre recuperado del historial.'});
     const obj=clean({alias:s.patient.nombre,dni:s.patient.dni,nombre:s.patient.nombre,region:b.region,answers:s.slots});obj.summary=['Región anatómica: '+(obj.region||'No precisada'),'Motivo de consulta: '+(obj.answers.motivo||'No precisado'),'Tiempo de evolución referido: '+(obj.answers.inicio||'No precisado'),'Intensidad referida: '+(obj.answers.intensidad||'No precisada'),'Síntomas asociados: '+(obj.answers.adicionales||'No precisados')].map(v=>v.replace(/[.]+$/,'')).join('. ')+'. Información declarada por el paciente; pendiente de valoración profesional.';
     const rec={id:crypto.randomUUID(),code:crypto.randomBytes(6).toString('hex').toUpperCase(),...obj,status:'enviado',createdAt:new Date().toISOString(),ackAt:null,replies:[]};
-    cases.push(rec);s.caseCode=rec.code;await save();
+    cases.push(rec);s.caseCode=rec.code;await save();saveCaseImages(rec.code,photos.images);
    }
-   result.caseCode='SALA-'+s.caseCode;
+   result.caseCode='SALA-'+s.caseCode;result.imageCount=countCaseImages(s.caseCode);
    result.reply+=' '+(s.lang==='qu'?'Qhaway, kaymi qillqay yupayki: ':'Tu código de consulta es: ')+result.caseCode+'. Guárdalo para consultar la respuesta del personal médico.';
   }
  }

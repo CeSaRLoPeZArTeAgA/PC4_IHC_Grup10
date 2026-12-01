@@ -811,3 +811,7 @@ body.high #doctor #pc4DoctorSearch .pc4-search-grid :is(input,select):focus-visi
 .photo-camera video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:block;object-fit:contain}
 .photo-camera .actions{margin-top:10px;flex-wrap:wrap}
 .photo-camera .actions button:not(.primary){background:#fff}
+/* PC4-FOTOS-VOZ-V1 */
+.voice-photos{margin:16px 0;padding:14px;border:1px solid #cfe3e7;border-radius:14px;background:#f7fbfc}
+.voice-photos h3{margin:0 0 6px}
+.voice-photos .photo-widget .actions{flex-wrap:wrap}

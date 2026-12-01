@@ -36,6 +36,12 @@ document.querySelector('.integrated-vui').append(voiceFinish);
 voiceFinish.onclick=()=>{disableVoice();window.triageNavigate?.('welcome')};
 const voiceReceipt=document.createElement('div');voiceReceipt.className='voice-receipt';voiceReceipt.hidden=true;voiceReceipt.setAttribute('role','status');
 voiceFinish.before(voiceReceipt);
+// PC4-FOTOS-VOZ-V1: fotos opcionales de la molestia también en el asistente de voz.
+const voicePhotos=document.createElement('section');voicePhotos.className='voice-photos';voicePhotos.hidden=true;voicePhotos.setAttribute('aria-label','Fotos de la molestia');
+voicePhotos.innerHTML='<h3>📷 Fotos de la molestia (opcional)</h3><p class="helper">Si tienes un golpe, herida o hinchazón, añade una foto antes de confirmar el resumen. Se enviará junto con tu caso y solo la verá el personal de salud.</p><div class="voice-photo-slot"></div>';
+voiceReceipt.before(voicePhotos);
+let lastIndex=0;
+function showVoicePhotos(){window.triagePhotos?.mount(voicePhotos.querySelector('.voice-photo-slot'));voicePhotos.hidden=false;}
 let voiceRegion='';
 const voiceLayout=document.createElement('div');voiceLayout.className='vui-layout';
 messages.parentElement.insertBefore(voiceLayout,messages);voiceLayout.append(messages);
@@ -76,20 +82,21 @@ async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'c
 function append(role,text){messages.querySelector('.vui-empty')?.remove();const div=document.createElement('div');div.className='vui-bubble '+(role==='patient'?'from-patient':'from-assistant');const small=document.createElement('small');small.textContent=role==='patient'?'Tú':'TriageVoz';const p=document.createElement('p');p.textContent=text;div.append(small,p);messages.append(div);messages.scrollTop=messages.scrollHeight}
 function lang(){return el('language').value==='qu'?'qu':'es'}
 function speechRate(){const p=personaPanel.get().personality.paciencia;return p>=7?0.89:p>=4?0.97:1.07}
-function renderResult(data){session=data.session;slots=data.slots||{};window.triageVoiceVisualUpdate(slots);append('assistant',data.reply);el('vuiProgress').textContent=`Pregunta ${Math.min(data.index+1,4)} de 4 · ${data.mode}`;voiceFinish.hidden=!data.caseCode;if(data.caseCode){voiceReceipt.hidden=false;window.triageSyncPatientCancel?.();voiceReceipt.replaceChildren();const label=document.createElement('p');label.textContent='Caso registrado. Guarda este código para consultar la respuesta médica:';const strong=document.createElement('strong');strong.textContent=data.caseCode;const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar código';copy.onclick=()=>navigator.clipboard?.writeText(data.caseCode);const review=document.createElement('button');review.type='button';review.textContent='Consultar mi caso';review.onclick=()=>window.triageNavigate?.('review',data.caseCode);voiceReceipt.append(label,strong,copy,review);notice('Tu entrevista fue confirmada y guardada. La IA te comunica el código en voz si está activada.');disableVoiceAfterReply=true;}else if(data.route==='confirmacion')notice('No se pudo verificar el registro; intenta nuevamente.');if(data.ended){disableVoice();status('Entrevista detenida')}else status('Esperando respuesta')}
+function renderResult(data){session=data.session;slots=data.slots||{};lastIndex=Number(data.index)||0;window.triageVoiceVisualUpdate(slots);append('assistant',data.reply);el('vuiProgress').textContent=`Pregunta ${Math.min(data.index+1,4)} de 4 · ${data.mode}`;voiceFinish.hidden=!data.caseCode;if(data.caseCode){voiceReceipt.hidden=false;window.triageSyncPatientCancel?.();voiceReceipt.replaceChildren();const label=document.createElement('p');label.textContent='Caso registrado. Guarda este código para consultar la respuesta médica:';const strong=document.createElement('strong');strong.textContent=data.caseCode;const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar código';copy.onclick=()=>navigator.clipboard?.writeText(data.caseCode);const review=document.createElement('button');review.type='button';review.textContent='Consultar mi caso';review.onclick=()=>window.triageNavigate?.('review',data.caseCode);voiceReceipt.append(label,strong,copy,review);voicePhotos.hidden=true;window.triagePhotos?.reset();if(data.imageCount){const photos=document.createElement('p');photos.textContent='Fotos enviadas con el caso: '+data.imageCount+'.';label.after(photos);}notice('Tu entrevista fue confirmada y guardada. La IA te comunica el código en voz si está activada.');disableVoiceAfterReply=true;}else if(data.route==='confirmacion')notice('No se pudo verificar el registro; intenta nuevamente.');if(data.ended){disableVoice();status('Entrevista detenida')}else status('Esperando respuesta')}
 let disableVoiceAfterReply=false;
 async function start(){
   if(busy)return;busy=true;status('Iniciando');messages.replaceChildren();
   voiceFinish.hidden=true;
   voiceReceipt.hidden=true;disableVoiceAfterReply=false;
   voiceRegion='';paintBody();
-  try{const data=await post('/api/assistant/start',{lang:lang(),...personalityPayload(),patient:window.triagePatientIdentity?.()});renderResult(data);syncMic();el('vuiSend').disabled=false;await speak(data.reply)}
+  voicePhotos.hidden=true;window.triagePhotos?.reset();
+  try{const data=await post('/api/assistant/start',{lang:lang(),...personalityPayload(),patient:window.triagePatientIdentity?.()});renderResult(data);showVoicePhotos();syncMic();el('vuiSend').disabled=false;await speak(data.reply)}
   catch(e){status('Error');notice(e.message)}finally{busy=false;if(voiceEnabled&&session)listen()}
 }
 async function send(value){
   const text=String(value||'').trim();if(!text||busy||!session)return;
   busy=true;stopRecording();el('vuiSend').disabled=true;append('patient',text);el('vuiInput').value='';status('Procesando');
-  try{const data=await post('/api/assistant/reply',{session,text,lang:lang(),...personalityPayload(),provider:el('vuiProvider').value,consent:true,region:voiceRegion});renderResult(data);await speak(data.reply);if(disableVoiceAfterReply){disableVoice();disableVoiceAfterReply=false}}
+  try{const data=await post('/api/assistant/reply',{session,text,lang:lang(),...personalityPayload(),provider:el('vuiProvider').value,consent:true,region:voiceRegion,...(lastIndex>=4?{images:window.triagePhotos?.list()||[]}:{})});renderResult(data);await speak(data.reply);if(disableVoiceAfterReply){disableVoice();disableVoiceAfterReply=false}}
   catch(e){notice(e.message);status('Error')}
   finally{busy=false;el('vuiSend').disabled=false;if(voiceEnabled)listen()}
 }
@@ -171,6 +178,7 @@ window.triageVoiceReset=()=>{
  disableVoice();
  session='';slots={};voiceRegion='';disableVoiceAfterReply=false;
  paintBody();voiceFinish.hidden=true;voiceReceipt.hidden=true;
+ voicePhotos.hidden=true;window.triagePhotos?.reset();lastIndex=0;
  el('vuiInput').value='';el('vuiProgress').textContent='';
  el('vuiSend').disabled=true;el('vuiMic').disabled=true;
  messages.replaceChildren();

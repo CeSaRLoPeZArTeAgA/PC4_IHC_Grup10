@@ -206,7 +206,7 @@ function show(n){
   $('stage').textContent=n===5?'Estado de envío':('Paso '+({0:1,1:2,2:3,3:4,4:5}[n])+' de 5');
   if(n===0){pc4ConsentBox.checked=false;pc4ReviewRun++;pc4ReviewNarrative=null;}
   if(n===3){pc4Consent.hidden=$('language').value==='qu';renderQuestion();}
-  if(n===2)renderPhotos();
+  if(n===2){$('photoSlot').append($('photoWidget'));renderPhotos();}
   if(n===4)renderReview();
   syncGuidedControls();
 }
@@ -343,7 +343,7 @@ async function photoCameraOpen(){
     $('photoStatus').textContent=e?.name==='NotAllowedError'?'No se dio permiso para usar la cámara. Actívalo en el candado de la barra de direcciones o usa «Elegir de la galería».':e?.name==='NotFoundError'?'No se encontró ninguna cámara en este equipo. Usa «Elegir de la galería».':'No se pudo encender la cámara (puede estar en uso por otra aplicación). Usa «Elegir de la galería».';
     return;
   }
-  if(step!==2||document.body.dataset.screen!=='form'){photoCameraStop();return;}
+  if(!$('photoWidget').offsetParent){photoCameraStop();return;}
   const video=$('photoVideo');video.srcObject=photoStream;
   $('photoCameraPanel').hidden=false;
   const cams=await navigator.mediaDevices.enumerateDevices().then(d=>d.filter(x=>x.kind==='videoinput').length).catch(()=>1);
@@ -361,6 +361,13 @@ $('photoShoot').onclick=()=>{
 $('photoSwitch').onclick=()=>{photoFacing=photoFacing==='environment'?'user':'environment';photoCameraOpen();};
 $('photoCameraClose').onclick=()=>{photoCameraStop();renderPhotos();};
 window.addEventListener('pagehide',photoCameraStop);
+// PC4-FOTOS-VOZ-V1: el asistente de voz reutiliza el mismo componente de fotos.
+new MutationObserver(()=>photoCameraStop()).observe(document.body,{attributes:true,attributeFilter:['data-screen']});
+window.triagePhotos={
+  mount(container){container.append($('photoWidget'));renderPhotos();},
+  list:()=>Array.isArray(session.images)?session.images.slice():[],
+  reset(){photoCameraStop();session.images=[];renderPhotos();}
+};
 function renderPhotos(){
   if(!Array.isArray(session.images))session.images=[];
   const list=$('photoList'),n=session.images.length;

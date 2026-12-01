@@ -103,3 +103,27 @@ test('Fotos: interfaz con paso opcional de 5 pasos y galería médica',async()=>
  const nav=await fs.readFile(path.join(ROOT,'public/navigation.js'),'utf8');
  assert.match(nav,/Fotos adjuntas/);
 });
+
+test('Fotos por voz: el asistente envía las fotos al confirmar y las valida antes de avanzar',async()=>withServer(async url=>{
+ delete process.env.GROQ_API_KEY;delete process.env.GEMINI_API_KEY;
+ const post=(route,body)=>fetch(url+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ let r=await(await post('/api/assistant/start',{lang:'qu',patient:{dni:'87654321',nombre:'Paciente Voz Fotos'}})).json();
+ const session=r.session;
+ for(const text of ['Umay nanawan','Qayna punchaw','Chawpi','Mana'])r=await(await post('/api/assistant/reply',{session,text,lang:'qu',region:'Cabeza'})).json();
+ assert.equal(r.index,4);
+ const bad=await post('/api/assistant/reply',{session,text:'Ari',lang:'qu',region:'Cabeza',images:[dataUrl('image/jpeg',Buffer.from('no es imagen'))]});
+ assert.equal(bad.status,422,'foto inválida se rechaza');
+ const ok=await(await post('/api/assistant/reply',{session,text:'Ari',lang:'qu',region:'Cabeza',images:[dataUrl('image/jpeg',jpeg)]})).json();
+ assert.equal(ok.route,'confirmacion','la foto inválida no consumió la confirmación');
+ assert.match(ok.caseCode,/^SALA-/);
+ assert.equal(ok.imageCount,1);
+ const code=ok.caseCode.replace('SALA-','');
+ assert.equal((await(await fetch(url+'/api/cases/by-code?code='+code)).json()).imageCount,1);
+ const cookie=await loginDoctor(url);
+ const img=await fetch(url+'/api/cases/image?code='+code+'&n=0',{headers:{cookie}});
+ assert.equal(img.status,200);
+ assert.ok(Buffer.from(await img.arrayBuffer()).equals(jpeg));
+ const vui=await fs.readFile(path.join(ROOT,'public/vui.js'),'utf8');
+ assert.match(vui,/window\.triagePhotos\?\.mount/,'la voz reutiliza el componente de fotos');
+ assert.match(vui,/lastIndex>=4\?\{images:/,'las fotos se envían solo en la etapa de confirmación');
+}));
