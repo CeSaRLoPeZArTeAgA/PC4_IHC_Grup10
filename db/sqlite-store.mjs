@@ -102,6 +102,15 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
         updated_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_case_identity_audit ON case_identity_audit(case_code,id);
+      -- PC4-FOTOS-V1: fotos opcionales de la molestia, separadas de la tabla de casos.
+      CREATE TABLE IF NOT EXISTS case_images (
+        case_code TEXT NOT NULL REFERENCES cases(code) ON DELETE CASCADE,
+        sequence INTEGER NOT NULL,
+        mime TEXT NOT NULL,
+        data BLOB NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY(case_code,sequence)
+      );
       CREATE TABLE IF NOT EXISTS Personal_Salud (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nombre TEXT NOT NULL UNIQUE,
@@ -210,6 +219,13 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
     const readProfiles=()=>Object.fromEntries(db.prepare('SELECT id,payload_json FROM profiles').all().map(p=>[p.id,JSON.parse(p.payload_json)]));
     const saveCases=cases=>transaction(()=>{for(const c of cases)caseWrite(c);});
     const saveProfile=(id,profile)=>transaction(()=>profileWrite(id,profile));
+    // PC4-FOTOS-V1: el caso debe existir antes de adjuntar fotos (clave foránea).
+    const addImageStmt=db.prepare('INSERT INTO case_images(case_code,sequence,mime,data,created_at) VALUES(?,?,?,?,?)');
+    const countImagesStmt=db.prepare('SELECT COUNT(*) n FROM case_images WHERE case_code=?');
+    const getImageStmt=db.prepare('SELECT mime,data FROM case_images WHERE case_code=? AND sequence=?');
+    const saveCaseImages=(code,images)=>transaction(()=>{const created=now();for(const [i,img] of images.entries())addImageStmt.run(code,i,img.mime,img.data,created);});
+    const countCaseImages=code=>countImagesStmt.get(String(code)).n;
+    const getCaseImage=(code,sequence)=>{const row=getImageStmt.get(String(code),Number(sequence));return row?{mime:row.mime,data:Buffer.from(row.data)}:null;};
     const stats=()=>({cases:db.prepare('SELECT COUNT(*) n FROM cases').get().n,profiles:db.prepare('SELECT COUNT(*) n FROM profiles').get().n,replies:db.prepare('SELECT COUNT(*) n FROM case_replies').get().n,events:db.prepare('SELECT COUNT(*) n FROM case_events').get().n});
 
     // Se importa UNA VEZ, sin borrar los JSON legados y sin sobrescribir datos SQLite.
@@ -226,6 +242,6 @@ export async function createSqliteStore({dbFile,legacyCasesFile,legacyProfilesFi
         db.prepare('INSERT INTO schema_meta(key,value) VALUES(?,?)').run('migration_v1_complete',now());
       });
     }
-    return {readCases,readProfiles,listCasesByDni,listPatientNamesForDni,listDoctors,verifyDoctor,saveCases,saveProfile,stats,close:()=>db.close(),dbFile};
+    return {readCases,readProfiles,listCasesByDni,listPatientNamesForDni,listDoctors,verifyDoctor,saveCases,saveProfile,saveCaseImages,countCaseImages,getCaseImage,stats,close:()=>db.close(),dbFile};
   }catch(e){db.close();throw e;}
 }

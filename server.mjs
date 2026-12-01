@@ -105,6 +105,30 @@ function doctorRequired(req,res){const doctor=authorizedDoctor(req);if(!doctor)s
 function setAuthCookie(res,token,maxAge){res.setHeader('Set-Cookie',`tv_staff=${token}; ${pc4Cloud?'Secure; ':''}HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`)}
 const send=(res,status,obj)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(obj));};
 async function read(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>120000)throw Error('too large');}try{return JSON.parse(s||'{}')}catch{throw Error('invalid JSON')}}
+// PC4-FOTOS-V1: fotos opcionales de la molestia (máx. 3, ya comprimidas en el navegador).
+const PC4_MAX_IMAGES=3,PC4_MAX_IMAGE_BYTES=1500000;
+async function readCaseBody(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>6300000)throw Error('too large')}try{return JSON.parse(s||'{}')}catch{throw Error('invalid JSON')}}
+const pc4ImageMagic={'image/jpeg':b=>b[0]===0xff&&b[1]===0xd8&&b[2]===0xff,'image/png':b=>b.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])),'image/webp':b=>b.subarray(0,4).toString('latin1')==='RIFF'&&b.subarray(8,12).toString('latin1')==='WEBP'};
+function parseCaseImages(list){
+ if(list==null)return {images:[]};
+ if(!Array.isArray(list))return {error:'Formato de fotos no válido.'};
+ if(list.length>PC4_MAX_IMAGES)return {error:'Puedes adjuntar como máximo '+PC4_MAX_IMAGES+' fotos.'};
+ const images=[];
+ for(const item of list){
+  const m=typeof item==='string'&&/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(item);
+  if(!m)return {error:'Solo se aceptan fotos JPG, PNG o WEBP.'};
+  const data=Buffer.from(m[2],'base64');
+  if(!data.length||data.length>PC4_MAX_IMAGE_BYTES)return {error:'Cada foto debe pesar menos de 1,5 MB.'};
+  if(!pc4ImageMagic[m[1]](data))return {error:'Una de las fotos no es una imagen válida.'};
+  images.push({mime:m[1],data});
+ }
+ return {images};
+}
+// Sin SQLite (solo pruebas con STORAGE_FILE) las fotos se mantienen en memoria.
+const pc4MemoryImages=new Map();
+const saveCaseImages=(code,images)=>{if(!images.length)return;if(sqliteStore)sqliteStore.saveCaseImages(code,images);else pc4MemoryImages.set(code,images);};
+const countCaseImages=code=>sqliteStore?sqliteStore.countCaseImages(code):(pc4MemoryImages.get(code)?.length||0);
+const getCaseImage=(code,n)=>sqliteStore?sqliteStore.getCaseImage(code,n):(pc4MemoryImages.get(code)?.[n]||null);
 async function readAudio(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>6500000)throw Error('too large')}try{return JSON.parse(s||'{}')}catch{throw Error('invalid JSON')}}
 async function transcribeAudio(b){
  const lang=b.lang==='qu'?'qu':'es',data=String(b.audio||''),mime=String(b.mime||'audio/webm').slice(0,80);
@@ -330,8 +354,17 @@ if(req.method==='GET'&&u.pathname==='/api/health')return send(res,200,{ok:true,c
 if(req.method==='GET'&&u.pathname==='/api/rooms'){if(!doctorRequired(req,res))return;return send(res,200,cases.slice().reverse().map(c=>({code:c.code,alias:c.alias,dni:c.dni||'',nombre:c.nombre||'',region:c.region||'Zona general',motivo:c.answers?.motivo||'Pre-triaje general',status:c.status,createdAt:c.createdAt,repliesCount:c.replies?.length||0,createdAt:c.createdAt,replyAt:c.replies?.at(-1)?.createdAt||null,attendedBy:c.replies?.at(-1)?.author||null,type:'caso-demo',realtime:false})));}
 if(req.method==='POST'&&u.pathname==='/api/clinical-review-refine')return send(res,200,await pc4RefineClinical(await read(req)));
 if(req.method==='POST'&&u.pathname==='/api/llm')return send(res,200,await summarize(await read(req)));
-if(req.method==='POST'&&u.pathname==='/api/cases'){const obj=clean(await read(req));if(validDni(obj.dni)&&pc4IdentityConflict(obj.dni,obj.nombre))return send(res,409,{error:'Este DNI ya tiene un nombre asociado. Utiliza el nombre recuperado del historial.'});if(!validDni(obj.dni)||!validNombre(obj.nombre))return send(res,422,{error:'DNI de 8 dígitos y nombre del paciente son obligatorios.'});if(!obj.region&&!obj.answers.motivo)return send(res,422,{error:'Indique la región o motivo'});const rec={id:crypto.randomUUID(),code:crypto.randomBytes(6).toString('hex').toUpperCase(),...obj,status:'enviado',createdAt:new Date().toISOString(),ackAt:null,replies:[]};cases.push(rec);await save();return send(res,201,rec);}
-if(req.method==='GET'&&u.pathname==='/api/cases/by-code'){const c=byCode(u.searchParams.get('code'));return c?send(res,200,c):send(res,404,{error:'Caso simulado no encontrado'});}
+if(req.method==='POST'&&u.pathname==='/api/cases'){const body=await readCaseBody(req);const photos=parseCaseImages(body.images);if(photos.error)return send(res,422,{error:photos.error});const obj=clean(body);if(validDni(obj.dni)&&pc4IdentityConflict(obj.dni,obj.nombre))return send(res,409,{error:'Este DNI ya tiene un nombre asociado. Utiliza el nombre recuperado del historial.'});if(!validDni(obj.dni)||!validNombre(obj.nombre))return send(res,422,{error:'DNI de 8 dígitos y nombre del paciente son obligatorios.'});if(!obj.region&&!obj.answers.motivo)return send(res,422,{error:'Indique la región o motivo'});const rec={id:crypto.randomUUID(),code:crypto.randomBytes(6).toString('hex').toUpperCase(),...obj,status:'enviado',createdAt:new Date().toISOString(),ackAt:null,replies:[]};cases.push(rec);await save();saveCaseImages(rec.code,photos.images);return send(res,201,{...rec,imageCount:photos.images.length});}
+if(req.method==='GET'&&u.pathname==='/api/cases/by-code'){const c=byCode(u.searchParams.get('code'));return c?send(res,200,{...c,imageCount:countCaseImages(c.code)}):send(res,404,{error:'Caso simulado no encontrado'});}
+// PC4-FOTOS-V1: las fotos solo las ve el personal de salud autenticado.
+if(req.method==='GET'&&u.pathname==='/api/cases/image'){
+ if(!doctorRequired(req,res))return;
+ const c=byCode(u.searchParams.get('code')),n=Number(u.searchParams.get('n'));
+ const img=c&&Number.isInteger(n)&&n>=0&&n<PC4_MAX_IMAGES?getCaseImage(c.code,n):null;
+ if(!img)return send(res,404,{error:'Foto no encontrada'});
+ res.writeHead(200,{'content-type':img.mime,'content-length':img.data.length,'cache-control':'private, no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"});
+ return res.end(img.data);
+}
 if(req.method==='POST'&&u.pathname==='/api/doctor/reply-draft'){
  if(!doctorRequired(req,res))return;
  const b=await read(req),c=byCode(b.code);if(!c)return send(res,404,{error:'Caso no encontrado'});
@@ -354,7 +387,7 @@ let p;try{p=decodeURIComponent(u.pathname)}catch{return send(res,400,{error:'URL
 if(p.includes('\\')||p.includes('\0')||p.split('/').includes('..'))return send(res,403,{error:'Ruta prohibida'});
 if(p==='/')p='/index.html';const file=path.resolve(pub,'.'+p);if(!file.startsWith(pub+path.sep))return send(res,403,{error:'Ruta prohibida'});
 try{const b=await fs.readFile(file);res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','x-content-type-options':'nosniff'});return res.end(req.method==='HEAD'?'':b)}catch{return send(res,404,{error:'Archivo no encontrado'})}
-}catch(e){if(!res.headersSent)send(res,e.message==='invalid JSON'?400:500,{error:'Operación no completada'});}}
+}catch(e){if(!res.headersSent){if(e.message==='too large')return send(res,413,{error:'La información enviada es demasiado grande. Si adjuntaste fotos, quita alguna e inténtalo de nuevo.'});send(res,e.message==='invalid JSON'?400:500,{error:'Operación no completada'});}}}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const port=Number(process.env.PORT||4173);
  const host=process.env.HOST||(pc4Cloud?'0.0.0.0':'127.0.0.1');
