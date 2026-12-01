@@ -765,3 +765,32 @@ main:has(#patientOptions:not([hidden])) #globalBack{margin-inline-start:max(0px,
  main .identity-form{max-inline-size:520px;}
  main #globalBack{margin-inline-start:0!important;}
 }
+
+/* PC4-BUSCADOR-MEDICO-V1 */
+#doctor .pc4-doctor-search{border-top:4px solid #16758a;min-width:0;}
+#doctor .pc4-doctor-search h2{margin:0 0 8px;font-size:1.28rem;}
+#doctor .pc4-search-help{margin:0 0 16px;line-height:1.5;}
+#doctor .pc4-search-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;}
+#doctor .pc4-search-grid label{display:flex;flex-direction:column;gap:5px;min-width:0;margin:0;}
+#doctor .pc4-search-grid input,#doctor .pc4-search-grid select{width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px;}
+#doctor .pc4-search-actions,#doctor .pc4-search-bottom{display:flex;gap:12px;justify-content:space-between;margin-top:18px;}
+#doctor .pc4-search-actions button,#doctor .pc4-search-bottom button{flex:1 1 0;min-width:0;min-height:44px;max-width:260px;}
+#doctor .pc4-search-results{overflow:auto;box-sizing:border-box;min-width:0;border:1px solid #b8d4dc;border-radius:8px;overscroll-behavior:contain;}
+#doctor .pc4-search-results[hidden]{display:none!important;}
+#doctor .pc4-search-results .pc4-case-table{width:100%;min-width:0;}
+#doctor .pc4-search-results td{overflow-wrap:anywhere;white-space:normal;}
+body.high #doctor .pc4-search-results{border-color:#ddd;}
+@media(max-width:1100px){#doctor .pc4-search-results{max-height:min(55vh,480px)!important;overflow-x:hidden;}}
+@media(max-width:550px){#doctor .pc4-search-grid{grid-template-columns:minmax(0,1fr);gap:10px;}#doctor .pc4-search-bottom button,#doctor .pc4-search-actions button{max-width:none;padding-inline:6px;}}
+
+/* PC4-BUSCADOR-MEDICO-V2 */
+#doctor #pc4DoctorSearch .pc4-search-grid{align-items:end;gap:16px 18px;}
+#doctor #pc4DoctorSearch .pc4-search-grid label{display:grid;grid-template-rows:auto auto;align-content:end;gap:8px;margin:0;min-width:0;}
+#doctor #pc4DoctorSearch .pc4-search-grid :is(input,select){display:block;width:100%;min-width:0;max-width:100%;height:3.25em;min-height:48px;max-height:none;box-sizing:border-box;margin:0!important;padding:0 12px!important;font:inherit;line-height:normal;border:1px solid #789aa8!important;border-radius:8px!important;background:#fff!important;color:#173e4d!important;box-shadow:none;}
+#doctor #pc4DoctorSearch .pc4-search-grid select{appearance:auto;cursor:pointer;}
+#doctor #pc4DoctorSearch .pc4-search-grid :is(input,select):focus-visible{outline:3px solid #16758a!important;outline-offset:2px;}
+body.high #doctor #pc4DoctorSearch .pc4-search-grid :is(input,select){border:1px solid #ddd!important;background:#121212!important;color:#fff!important;color-scheme:dark;}
+body.high #doctor #pc4DoctorSearch .pc4-search-grid :is(input,select):focus-visible{outline:3px solid #edb34f!important;outline-offset:2px;}
+#doctor #pc4DoctorSearch .pc4-search-actions{align-items:stretch;}
+#doctor #pc4DoctorSearch .pc4-search-actions button{height:auto;min-height:48px;font:inherit;font-weight:650;}
+@media(max-width:550px){#doctor #pc4DoctorSearch .pc4-search-grid{grid-template-columns:minmax(0,1fr);gap:12px;}#doctor #pc4DoctorSearch .pc4-search-grid :is(input,select){font-size:max(16px,1em);}}

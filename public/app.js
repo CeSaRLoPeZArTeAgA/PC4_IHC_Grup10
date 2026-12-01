@@ -484,7 +484,7 @@ function doctorGoBoard({refresh=true}={}){
 }
 window.triageDoctorDetailIsOpen=()=>!$('doctorDetail').hidden;
 window.triageDoctorGoBoard=doctorGoBoard;
-window.triageDoctorReset=()=>doctorGoBoard({refresh:false});
+window.triageDoctorReset=()=>{doctorBoardSeq++;pc4SearchReset();doctorGoBoard({refresh:false});};
 $('doctorDetailBack').onclick=()=>doctorGoBoard();
 // PC4: dos botones alineados dentro de Bandeja de casos.
 // Reutiliza el flujo existente: volver al inicio invalida la sesión médica.
@@ -587,7 +587,7 @@ function pc4BoardOrder(a,b,attended){
  const time=r=>pc4BoardTimestamp(attended?(r.replyAt||r.createdAt):r.createdAt);
  return time(b)-time(a)||pc4BoardTimestamp(b.createdAt)-pc4BoardTimestamp(a.createdAt)||String(a.code).localeCompare(String(b.code));
 }
-function renderCaseTable(container,rooms,attended){
+function renderCaseTable(container,rooms,attended,mixed=false){
  if(!rooms.length)return;
  const lang=document.body.dataset.uiLanguage==='qu'?'qu':'es';
  const t=pc4TableLabels[lang];
@@ -595,13 +595,13 @@ function renderCaseTable(container,rooms,attended){
  table.className='pc4-case-table';
  const caption=document.createElement('caption');
  caption.className='pc4-visually-hidden';
- caption.textContent=attended?'Historial de casos atendidos':'Casos pendientes de respuesta';
+ caption.textContent=mixed?(lang==='qu'?'Maskasqa tarisqakuna':'Resultados de búsqueda'):attended?'Historial de casos atendidos':'Casos pendientes de respuesta';
  table.append(caption);
  const thead=document.createElement('thead');
  const heading=document.createElement('tr');
- const columns=attended?['name','dni','triage','code','reply','doctor']:['name','dni','triage','code'];
+ const columns=mixed?['name','dni','triage','code','reply','doctor','status']:attended?['name','dni','triage','code','reply','doctor']:['name','dni','triage','code'];
  for(const key of columns){
-  const th=document.createElement('th');th.scope='col';th.textContent=t[key];heading.append(th);
+  const th=document.createElement('th');th.scope='col';th.textContent=key==='status'?(lang==='qu'?'Kaynin':'Estado'):t[key];heading.append(th);
  }
  thead.append(heading);table.append(thead);
  const tbody=document.createElement('tbody');
@@ -616,6 +616,7 @@ function renderCaseTable(container,rooms,attended){
   nameCell.append(link);tr.append(nameCell);
   const values=[r.dni||'—',pc4DateTime(r.createdAt),'SALA-'+r.code];
   if(attended)values.push(pc4DateTime(r.replyAt),pc4DoctorDisplay(r.attendedBy));
+  if(mixed)values.push(Number(r.repliesCount)>0?(lang==='qu'?'Kutichisqa':'Atendido'):(lang==='qu'?'Suyachkan':'Pendiente'));
   for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td)}
   tr.addEventListener('click',event=>{if(!event.target.closest('button'))openDoctorCase(r.code)});
   tbody.append(tr);
@@ -623,10 +624,63 @@ function renderCaseTable(container,rooms,attended){
  table.append(tbody);
  // PC4-RESPONSIVE-V1
  table.setAttribute('role','table');
- for(const row of table.rows){row.setAttribute('role','row');for(const cell of row.cells){cell.setAttribute('role',cell.tagName==='TH'?'columnheader':'cell');if(cell.tagName==='TD')cell.dataset.label=t[columns[cell.cellIndex]];}}
+ for(const row of table.rows){row.setAttribute('role','row');for(const cell of row.cells){cell.setAttribute('role',cell.tagName==='TH'?'columnheader':'cell');if(cell.tagName==='TD')cell.dataset.label=columns[cell.cellIndex]==='status'?(lang==='qu'?'Kaynin':'Estado'):t[columns[cell.cellIndex]];}}
  container.append(table);
  pc4LimitBoardRows(container,table);
 }
+
+const pc4FindCases=(()=>{
+const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu,'').toUpperCase().trim().replace(/\s+/g,' ');
+const tokens = s => normalize(s).match(/[\p{L}\p{N}]+/gu)||[];
+function distance(a,b){let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]!==b[j-1]?1:0));prev=row;}return prev[b.length];}
+function nameMatches(name,query){const n=tokens(name), q=tokens(query);return q.length>0&&q.every(a=>n.some(b=>b.includes(a)||(a.length>=4&&Math.abs(a.length-b.length)<=2&&distance(a,b)<=(a.length>=8?2:1))));}
+const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'});
+function day(value){const d=new Date(value||'');if(!Number.isFinite(+d))return '';const p=Object.fromEntries(formatter.formatToParts(d).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
+function findCases(rooms,f){if(!['triage','reply'].includes(f.dateKind)||!f.from||!f.to||f.from>f.to)return [];const q=normalize(f.query),type=f.type||'all';if(f.from&&f.to&&f.from>f.to)throw Error('date');return rooms.filter(r=>{const attended=Number(r.repliesCount)>0;if(f.dateKind==='reply'&&!attended)return false;if(f.status==='attended'&&!attended||f.status==='pending'&&attended)return false;const date=day(f.dateKind==='reply'?r.replyAt:r.createdAt);if(f.dateKind!=='none'&&(f.from||f.to)&&(!date||(f.from&&date<f.from)||(f.to&&date>f.to)))return false;if(!q)return true;const code=normalize(r.code).replace(/^SALA[-\s]*/,'');const term=q.replace(/^SALA[-\s]*/,'');const byCode=!!term&&code.includes(term);const byDni=/^\d{1,8}$/.test(q)&&String(r.dni||'').includes(q);const byName=nameMatches(r.nombre||r.alias,q);return type==='dni'?byDni:type==='code'?byCode:type==='name'?byName:byCode||byDni||byName;}).sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0)||String(a.code).localeCompare(String(b.code)));}
+
+return findCases;
+})();
+// PC4-BUSCADOR-MEDICO-V1
+const pc4SearchWords={es:['Búsqueda de consultas','Busca por DNI, código de atención, nombres o fechas. Puedes combinar filtros.','Buscar por','Todos los campos','DNI','Código de atención','Nombres y apellidos','Texto de búsqueda','Fecha de','Triaje','Respuesta','Desde','Hasta','Estado','Todos','Atendido','Pendiente','Buscar','Limpiar','Resultados de búsqueda','No se encontraron coincidencias.','La fecha inicial no puede superar la final.','Introduce un criterio de búsqueda o selecciona un filtro.','← Regresar','Cerrar sesión','coincidencias','Sin filtro de fecha'],qu:['Triajekunata maskay','DNI, yupay, suti utaq p’unchawwan maskay.','Maskana','Llapan','DNI','Hampina yupay','Sutikuna, ayllu sutipas','Maskana qillqa','P’unchaw','Triaje','Kutichiy','Qallariy','Tukuy','Kaynin','Llapan','Kutichisqa','Suyachkan','Maskay','Pichay','Maskasqa tarisqakuna','Manam tarisqachu.','Qallariy p’unchawqa manam tukuy p’unchawmanta aswan hatun kanmanchu.','Huk maskanata akllay.','← Kutiy','Llamkayta wisq’ay','tarisqakuna','Mana p’unchaw akllasqa']};
+let pc4SearchRooms=[],pc4SearchFilter=null,pc4SearchSignature='',pc4SearchUI=null;
+function pc4SearchReset(){pc4SearchRooms=[];pc4SearchFilter=null;pc4SearchSignature='';if(pc4SearchUI){pc4SearchUI.form.reset();pc4SearchUI.syncDates?.('reset');pc4ResetBoardViewport(pc4SearchUI.results);pc4SearchUI.results.replaceChildren();pc4SearchUI.status.textContent='';pc4SearchUI.results.hidden=true;}}
+function pc4SearchMount(){if(pc4SearchUI)return pc4SearchUI;const pending=$('roomList').closest('.doctor-bucket');const section=document.createElement('section');section.id='pc4DoctorSearch';section.className='doctor-bucket pc4-doctor-search';const form=document.createElement('form');form.className='pc4-search-form';const heading=document.createElement('h2');heading.id='pc4SearchHeading';section.setAttribute('aria-labelledby',heading.id);const help=document.createElement('p');help.className='pc4-search-help';const trans=[];const bind=(el,i)=>{trans.push([el,i]);return el;};bind(heading,0);bind(help,1);section.append(heading,help,form);
+const grid=document.createElement('div');grid.className='pc4-search-grid';form.append(grid);
+const field=(id,label,options,type='text')=>{const wrapper=document.createElement('label');const span=bind(document.createElement('span'),label);const el=document.createElement(options?'select':'input');el.id='pc4Search'+id;el.name=id;if(options){for(const [value,index] of options){const opt=document.createElement('option');opt.value=value;bind(opt,index);el.append(opt);}}else el.type=type;wrapper.append(span,el);grid.append(wrapper);return el;};
+const type=field('type',2,[['all',3],['dni',4],['code',5],['name',6]]),query=field('query',7),dateKind=field('dateKind',8,[['triage',9],['reply',10]]),from=field('from',11,null,'date'),to=field('to',12,null,'date'),statusFilter=field('status',13,[['all',14],['attended',15],['pending',16]]);query.maxLength=120;query.autocomplete='off';
+// PC4-BUSCADOR-MEDICO-V2: agrupar criterio y texto, tipo de fecha y estado, desde y hasta.
+ grid.append(dateKind.parentElement,statusFilter.parentElement,from.parentElement,to.parentElement);
+const actions=document.createElement('div');actions.className='pc4-search-actions';const submit=bind(document.createElement('button'),17);submit.type='submit';submit.className='primary';const clear=bind(document.createElement('button'),18);clear.type='button';actions.append(submit,clear);form.append(actions);
+const resultHeading=bind(document.createElement('h3'),19);const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');const results=document.createElement('div');results.id='pc4DoctorSearchResults';results.className='pc4-search-results';results.hidden=true;section.append(resultHeading,status,results);pending.after(section);
+const nav=document.createElement('div');nav.className='doctor-board-actions pc4-search-bottom';const back=bind(document.createElement('button'),23);back.type='button';const logout=bind(document.createElement('button'),24);logout.type='button';back.onclick=()=>{$('doctorBoardBack').click()};logout.onclick=()=>{$('doctorLogout')?.click()};nav.append(back,logout);section.after(nav);
+const translate=()=>{const lang=document.body.dataset.uiLanguage==='qu'?'qu':'es';const words=pc4SearchWords[lang];for(const [el,i] of trans)if(el.textContent!==words[i])el.textContent=words[i];return words;};
+// PC4-BUSCADOR-MEDICO-V3: fecha opcional y combinaciones compatibles.
+const pendingOption=statusFilter.querySelector('option[value="pending"]');
+const dateNotice=document.createElement('p');dateNotice.setAttribute('role','status');dateNotice.style.margin='8px 0';dateNotice.style.fontSize='.9em';grid.after(dateNotice);
+function syncDates(source){
+ if(dateKind.value==='reply'&&statusFilter.value==='pending'){
+  if(source==='status')dateKind.value='triage';else statusFilter.value='attended';
+ }
+ const reply=dateKind.value==='reply';
+ if(reply&&statusFilter.value!=='attended')statusFilter.value='attended';
+ pendingOption.disabled=reply;
+ // PC4-BUSCADOR-MEDICO-V4: rango obligatorio, sin búsqueda global.
+ from.disabled=to.disabled=false;from.required=to.required=true;
+ submit.disabled=!from.value||!to.value||from.value>to.value;
+ const qu=document.body.dataset.uiLanguage==='qu';
+ dateNotice.textContent=(qu?'Qallariy, tukuy p’unchawta churay.':'Selecciona Desde y Hasta para habilitar la búsqueda.')+(reply?(qu?' Kutichisqa triajekunalla.':' La fecha de respuesta solo corresponde a casos atendidos.'):'');
+}
+pc4SearchUI={form,results,status,translate,syncDates};translate();syncDates('reset');
+const runSearch=()=>{syncDates('submit');const f={type:type.value,query:query.value.trim(),dateKind:dateKind.value,from:from.value,to:to.value,status:statusFilter.value};const w=translate();if(f.from&&f.to&&f.from>f.to){pc4SearchFilter=null;pc4ResetBoardViewport(results);results.replaceChildren();results.hidden=true;status.textContent=w[21];return;}if(!f.from||!f.to||!['triage','reply'].includes(f.dateKind)){pc4SearchFilter=null;pc4ResetBoardViewport(results);results.replaceChildren();results.hidden=true;status.textContent=document.body.dataset.uiLanguage==='qu'?'Qallariy, tukuy p’unchawta churay.':'Debes ingresar ambas fechas: Desde y Hasta.';return;}pc4SearchFilter=f;pc4SearchSignature='';pc4SearchRender();};
+form.onsubmit=e=>{e.preventDefault();runSearch();};
+// Los filtros seleccionados se aplican inmediatamente tras la primera búsqueda.
+function invalidateSearch(){pc4SearchFilter=null;pc4SearchSignature='';pc4ResetBoardViewport(results);results.replaceChildren();results.hidden=true;status.textContent='';}
+for(const field of [type,dateKind,from,to,statusFilter])field.addEventListener('change',()=>{invalidateSearch();syncDates(field===statusFilter?'status':'change');});
+for(const field of [from,to])field.addEventListener('input',()=>{invalidateSearch();syncDates('change');});
+query.addEventListener('input',invalidateSearch);
+
+clear.onclick=()=>{const rooms=pc4SearchRooms;pc4SearchReset();pc4SearchRooms=rooms;query.focus();};return pc4SearchUI;}
+function pc4SearchRender(){const ui=pc4SearchMount(),w=ui.translate();if(!pc4SearchFilter)return;const rows=pc4FindCases(pc4SearchRooms,pc4SearchFilter);const signature=JSON.stringify([document.body.dataset.uiLanguage,rows]);if(signature===pc4SearchSignature)return;pc4SearchSignature=signature;pc4ResetBoardViewport(ui.results);ui.results.replaceChildren();ui.results.hidden=!rows.length;ui.status.textContent=rows.length?`${rows.length} ${w[25]}`:w[20];if(rows.length)renderCaseTable(ui.results,rows,true,true);}
 
 async function loadRooms(){
  const requestId=++doctorBoardSeq;
@@ -634,6 +688,7 @@ async function loadRooms(){
  try{
   const rooms=await api('/api/rooms',{cache:'no-store'});
   if(requestId!==doctorBoardSeq||$('doctor').hidden)return;
+  pc4SearchRooms=rooms;pc4SearchRender();
   const attendedList=$('answeredRoomList'),pendingList=$('roomList');
   pc4ResetBoardViewport(attendedList);pc4ResetBoardViewport(pendingList);
   attendedList.replaceChildren();pendingList.replaceChildren();
