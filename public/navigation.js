@@ -212,6 +212,14 @@ const historyDate=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN
 const historyFilters=historyNode('div',undefined,'pc4-history-filters');
 for(const [id,label] of [['reviewFrom','Desde'],['reviewTo','Hasta']]){const l=historyNode('label',label);const input=historyNode('input');input.type='date';input.id=id;l.append(input);historyFilters.append(l);}
 get('reviewSearch').before(historyFilters);
+// PC4-HISTORIAL-FECHAS-OBLIGATORIAS-V1
+function pc4HistoryValidDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;}
+function pc4HistoryReady(){const dni=get('reviewDni').value.trim(),from=get('reviewFrom').value,to=get('reviewTo').value;return /^[1-9]\d{7}$/.test(dni)&&pc4HistoryValidDate(from)&&pc4HistoryValidDate(to)&&from<=to;}
+function pc4HistorySync(){get('reviewSearch').disabled=!pc4HistoryReady();}
+for(const id of ['reviewFrom','reviewTo'])get(id).required=true;
+for(const id of ['reviewDni','reviewFrom','reviewTo'])get(id).addEventListener('input',()=>{reviewRequestId++;reviewController?.abort();reviewController=null;get('reviewList').replaceChildren();get('reviewStatus').textContent=get('reviewFrom').value&&get('reviewTo').value&&get('reviewFrom').value>get('reviewTo').value?'La fecha inicial no puede ser posterior a la fecha final.':'';pc4HistorySync();});
+get('reviewForm').addEventListener('reset',()=>queueMicrotask(pc4HistorySync));
+pc4HistorySync();
 const historyDetail=historyNode('section',undefined,'pc4-history-detail');historyDetail.id='reviewDetail';historyDetail.hidden=true;get('reviewList').after(historyDetail);
 // PC4-SALIR-HISTORIAL-V1: visible tanto en historial como en detalle.
 const historyExit=historyNode('button','Salir');historyExit.id='reviewExit';historyExit.type='button';
@@ -254,7 +262,7 @@ get('reviewForm').onsubmit=async e=>{
  e.preventDefault();const dni=get('reviewDni').value.trim(),status=get('reviewStatus'),list=get('reviewList');
  reviewController?.abort();closeHistoryDetail();const controller=new AbortController();reviewController=controller;const requestId=++reviewRequestId;
  list.replaceChildren();const from=get('reviewFrom').value,to=get('reviewTo').value;
- if(!/^\d{8}$/.test(dni)){status.textContent='Ingresa un DNI válido de 8 dígitos.';return;}
+ if(!pc4HistoryReady()){status.textContent='Ingresa un DNI válido y ambas fechas en orden correcto.';pc4HistorySync();return;}
  if(from&&to&&from>to){status.textContent='La fecha inicial no puede ser posterior a la fecha final.';return;}
  status.textContent='Consultando triajes registrados…';
  try{const params=new URLSearchParams({dni,from,to});const r=await fetch('/api/patient/history?'+params,{signal:controller.signal,cache:'no-store'});const items=await r.json();if(requestId!==reviewRequestId||page!=='review')return;if(!r.ok)throw Error(items.error||'No se pudo obtener el historial.');

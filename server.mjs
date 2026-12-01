@@ -215,11 +215,12 @@ async function handler(req,res){const u=new URL(req.url||'/', 'http://localhost'
   const dni=cleanDni(u.searchParams.get('dni'));
   if(!validDni(dni))return send(res,422,{error:'El DNI debe tener exactamente 8 dígitos.'});
   const from=u.searchParams.get('from')||'',to=u.searchParams.get('to')||'';
-  const validDate=v=>!v||(/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v);
-  if(!validDate(from)||!validDate(to)||(from&&to&&from>to))return send(res,422,{error:'Rango de fechas inválido.'});
+  // PC4-HISTORIAL-FECHAS-OBLIGATORIAS-V1
+  const validDate=v=>(/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v);
+  if(!validDate(from)||!validDate(to)||from>to)return send(res,422,{error:'Las fechas Desde y Hasta son obligatorias y deben formar un intervalo válido.'});
   const found=sqliteStore?sqliteStore.listCasesByDni(dni):cases.filter(c=>c.dni===dni).slice().reverse().map(c=>({code:c.code,dni:c.dni,nombre:c.nombre,region:c.region,motivo:c.answers?.motivo||'',intensidad:c.answers?.intensidad||'',replyAt:c.replies?.at(-1)?.createdAt||null,status:c.status,createdAt:c.createdAt,repliesCount:c.replies?.length||0,attended:!!c.replies?.length}));
   const dateKey=v=>{const t=Date.parse(v);return Number.isFinite(t)?new Date(t-5*3600000).toISOString().slice(0,10):'';};
-  return send(res,200,found.filter(c=>{if(!from&&!to)return true;const date=dateKey(c.createdAt);return date&&(!from||date>=from)&&(!to||date<=to);}));
+  return send(res,200,found.filter(c=>{const date=dateKey(c.createdAt);return date&&date>=from&&date<=to;}));
  }
 
 if(req.method==='GET'&&u.pathname==='/healthz')return send(res,200,{ok:true});
