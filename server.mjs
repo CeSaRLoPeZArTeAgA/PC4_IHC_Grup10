@@ -1,3 +1,4 @@
+import {createLiveRelay} from './live-stt.mjs';
 import {clinicalSummary} from './public/clinical-review.js';
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -6,11 +7,13 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {newSession,replyTo,confirmedSession} from './assistant.mjs';
 import {normalizePersonality,presetKey,matchPreset,buildCaseReplyPrompt,localCaseReply} from './public/personality.js';
-import {listGeminiModels,transcribeQuechua} from './gemini-api.mjs';
+import {listGeminiModels} from './gemini-api.mjs';
+import {transcribeAudio,synthesizeVoice,voiceHttpStatus} from './voice-service.mjs';
 import {createSqliteStore} from './db/sqlite-store.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 // Claves exclusivamente del servidor; el navegador nunca recibe secretos.
 try{process.loadEnvFile?.(path.join(root,'.env'))}catch{}
+const liveRelay=createLiveRelay();
 const pub=path.join(root,'public');
 const storage=process.env.STORAGE_FILE||path.join(root,'data','runtime.json');
 const profilesFile=process.env.PROFILES_FILE||path.join(root,'data','profiles.json');
@@ -130,27 +133,6 @@ const saveCaseImages=(code,images)=>{if(!images.length)return;if(sqliteStore)sql
 const countCaseImages=code=>sqliteStore?sqliteStore.countCaseImages(code):(pc4MemoryImages.get(code)?.length||0);
 const getCaseImage=(code,n)=>sqliteStore?sqliteStore.getCaseImage(code,n):(pc4MemoryImages.get(code)?.[n]||null);
 async function readAudio(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>6500000)throw Error('too large')}try{return JSON.parse(s||'{}')}catch{throw Error('invalid JSON')}}
-async function transcribeAudio(b){
- const lang=b.lang==='qu'?'qu':'es',data=String(b.audio||''),mime=String(b.mime||'audio/webm').slice(0,80);
- if(!/^audio\//.test(mime)||data.length<100||data.length>6000000)return {error:'Audio no válido'};
- if(lang==='qu'){
-  if(!process.env.GEMINI_API_KEY)return {error:'Para probar audio en quechua necesitas configurar GEMINI_API_KEY. Reconocimiento experimental sin garantía de precisión.'};
-  return transcribeQuechua({key:process.env.GEMINI_API_KEY,audio:data,mime,preferred:process.env.GEMINI_AUDIO_MODEL||process.env.GEMINI_MODEL||'gemini-3.8-flash'});
- }
- if(!process.env.GROQ_API_KEY)return {error:'Configura GROQ_API_KEY para transcribir audio.'};
- const form=new FormData();form.set('model',process.env.GROQ_STT_MODEL||'whisper-large-v3-turbo');form.set('language','es');form.set('file',new Blob([Buffer.from(data,'base64')],{type:mime}),'voz.webm');
- const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{authorization:'Bearer '+process.env.GROQ_API_KEY},body:form,signal:AbortSignal.timeout(30000)});
- if(!r.ok)return {error:'Servicio de transcripción no disponible ('+r.status+').'};const j=await r.json();return {text:String(j.text||'').slice(0,1500)};
-}
-function wavFromPCM(pcm,rate=24000){const raw=Buffer.from(pcm,'base64'),out=Buffer.alloc(raw.length+44);out.write('RIFF',0);out.writeUInt32LE(raw.length+36,4);out.write('WAVEfmt ',8);out.writeUInt32LE(16,16);out.writeUInt16LE(1,20);out.writeUInt16LE(1,22);out.writeUInt32LE(rate,24);out.writeUInt32LE(rate*2,28);out.writeUInt16LE(2,32);out.writeUInt16LE(16,34);out.write('data',36);out.writeUInt32LE(raw.length,40);raw.copy(out,44);return out.toString('base64')}
-async function speakQuechua(b){
- if(!process.env.GEMINI_API_KEY)return {error:'Falta GEMINI_API_KEY; no hay voz quechua disponible.'};
- const model=process.env.GEMINI_TTS_MODEL||'gemini-2.5-flash-preview-tts';
- const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},body:JSON.stringify({contents:[{parts:[{text:'Lee exactamente el texto en quechua cusqueño, sin traducir al español: '+String(b.text||'').slice(0,400)}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}}),signal:AbortSignal.timeout(30000)});
- if(!r.ok)return {error:'La síntesis de voz en quechua no está disponible para este modelo ('+r.status+').'};
- const j=await r.json();const a=j.candidates?.[0]?.content?.parts?.find(p=>p.inlineData||p.inline_data)?.inlineData||j.candidates?.[0]?.content?.parts?.find(p=>p.inline_data)?.inline_data;
- if(!a?.data)return {error:'El proveedor no generó audio en quechua.'};return {audio:wavFromPCM(a.data),mime:'audio/wav',experimental:true};
-}
 // Las solicitudes simultáneas deben persistirse en orden; cada una captura su versión.
 let pendingSave=Promise.resolve();
 function save(){
@@ -193,7 +175,7 @@ async function pc4RefineClinical(raw){
  return fallback;
 }
 
-async function summarize(raw){if(raw?.pc4LocalReview===true)return localSummary(raw);const fallback=localSummary(raw);const key=process.env.GEMINI_API_KEY;if(!key)return fallback;
+async function summarize(raw){if(raw?.pc4LocalReview===true)return localSummary(raw);const fallback=localSummary(raw);const qu=raw?.lang==='qu';if(qu){const c=clean(raw);fallback.summary=`Kurpu kiti: ${c.region||'—'}. Nanay: ${c.answers.motivo||'—'}. Qallariy: ${c.answers.inicio||'—'}. Sinchi kay: ${c.answers.intensidad||'—'}. Huk nanaykuna: ${c.answers.adicionales||'—'}. Hampiq qhawarinanpaqmi, manam unquy sutichaychu.`;fallback.disclaimer='Hampiq qhawarinanpaqmi, manam unquy sutichaychu.';return fallback;}const key=process.env.GEMINI_API_KEY;if(!key)return fallback;
 const model=process.env.GEMINI_MODEL||'gemini-2.5-flash';
 const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),14000);
 try{const {dni:unusedDni,nombre:unusedNombre,...clinicalData}=clean(raw);
@@ -282,13 +264,19 @@ if(req.method==='POST'&&u.pathname==='/api/assistant/reply'){
     cases.push(rec);s.caseCode=rec.code;await save();saveCaseImages(rec.code,photos.images);
    }
    result.caseCode='SALA-'+s.caseCode;result.imageCount=countCaseImages(s.caseCode);
-   result.reply+=' '+(s.lang==='qu'?'Qhaway, kaymi qillqay yupayki: ':'Tu código de consulta es: ')+result.caseCode+'. Guárdalo para consultar la respuesta del personal médico.';
+   result.reply+=' '+(s.lang==='qu'?'Qhaway, kaymi qillqay yupayki: ':'Tu código de consulta es: ')+result.caseCode+(s.lang==='qu'?'. Kay yupayta waqaychay hampiqpa kutichiyninta qhawanaykipaq.':'. Guárdalo para consultar la respuesta del personal médico.');
   }
  }
  return send(res,200,result);
 }
-if(req.method==='POST'&&u.pathname==='/api/assistant/transcribe'){const b=await readAudio(req);return send(res,200,await transcribeAudio(b))}
-if(req.method==='POST'&&u.pathname==='/api/assistant/speak'){const b=await read(req);return send(res,200,await speakQuechua(b))}
+if(req.method==='POST'&&u.pathname.startsWith('/api/voice/live/')){
+ // Bloquear llamadas cross-origin de navegadores; mismo origen que la aplicación.
+ const origin=req.headers.origin; if(origin){try{if(new URL(origin).host!==req.headers.host)return send(res,403,{error:'VOICE_LIVE_ORIGIN'});}catch{return send(res,403,{error:'VOICE_LIVE_ORIGIN'});}}
+ if(!String(req.headers['content-type']||'').startsWith('application/json'))return send(res,415,{error:'VOICE_LIVE_CONTENT_TYPE'});
+ const result=await liveRelay.handle(u.pathname.split('/').at(-1),await read(req));return send(res,result.status,result.body);
+}
+if(req.method==='POST'&&u.pathname==='/api/assistant/transcribe'){const b=await readAudio(req);const result=await transcribeAudio(b);return send(res,voiceHttpStatus(result),result)}
+if(req.method==='POST'&&u.pathname==='/api/assistant/speak'){const b=await read(req);const result=await synthesizeVoice(b);return send(res,voiceHttpStatus(result),result)}
 if(u.pathname==='/api/profiles'&&req.method==='GET'){
   const id=str(u.searchParams.get('id'),45);
   if(!/^[a-zA-Z0-9_-]{3,45}$/.test(id))return send(res,400,{error:'Identificador no válido'});
@@ -397,6 +385,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(!Number.isInteger(port)||port<1||port>65535)throw new Error('PORT inválido');
  const server=http.createServer(handler);
  server.listen(port,host,()=>console.log('TriageVoz Rural escuchando en http://'+host+':'+port+' (SQLite: '+pc4DbFile+')'));
- process.once('SIGTERM',()=>server.close(()=>{sqliteStore?.close();process.exit(0)}));
+ process.once('SIGTERM',()=>{liveRelay.closeAll();server.close(()=>{sqliteStore?.close();process.exit(0)})});
 }
 export {handler,localSummary};

@@ -1,0 +1,484 @@
+
+> triagevoz-rural@1.0.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# (node:2861) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Resumen de demostración no es diagnóstico
+ok 1 - Resumen de demostración no es diagnóstico
+  ---
+  duration_ms: 2.163824
+  type: 'test'
+  ...
+# Subtest: API local crea, consulta, acusa recepción y responde con datos ficticios
+ok 2 - API local crea, consulta, acusa recepción y responde con datos ficticios
+  ---
+  duration_ms: 58.701629
+  type: 'test'
+  ...
+# Subtest: Interfaz principal sin banner ni pie académico y con límites de IA visibles en el resumen
+ok 3 - Interfaz principal sin banner ni pie académico y con límites de IA visibles en el resumen
+  ---
+  duration_ms: 4.913142
+  type: 'test'
+  ...
+# Subtest: Personalización continua: perfil adaptativo con ritmo y manejo de errores
+ok 4 - Personalización continua: perfil adaptativo con ritmo y manejo de errores
+  ---
+  duration_ms: 1.612288
+  type: 'test'
+  ...
+# Subtest: Integración de silueta anterior/posterior con ayudas adaptativas
+ok 5 - Integración de silueta anterior/posterior con ayudas adaptativas
+  ---
+  duration_ms: 1.525189
+  type: 'test'
+  ...
+# Subtest: El médico puede revisar el historial y el texto enviado permanece visible
+ok 6 - El médico puede revisar el historial y el texto enviado permanece visible
+  ---
+  duration_ms: 5.834169
+  type: 'test'
+  ...
+# Subtest: Multiusuario: salas de teleconsulta colaborativas y bandeja de salas activas
+ok 7 - Multiusuario: salas de teleconsulta colaborativas y bandeja de salas activas
+  ---
+  duration_ms: 11.159968
+  type: 'test'
+  ...
+# (node:2862) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Asistente integrado: cuatro respuestas completan campos para formulario PC2
+ok 8 - Asistente integrado: cuatro respuestas completan campos para formulario PC2
+  ---
+  duration_ms: 3.231946
+  type: 'test'
+  ...
+# Subtest: Intents Lab11: explicación no contamina los síntomas
+ok 9 - Intents Lab11: explicación no contamina los síntomas
+  ---
+  duration_ms: 0.954373
+  type: 'test'
+  ...
+# Subtest: Quechua: sesión diferenciada y sin usar voz española
+ok 10 - Quechua: sesión diferenciada y sin usar voz española
+  ---
+  duration_ms: 0.25958
+  type: 'test'
+  ...
+# Subtest: API unificada: inicia y responde desde el mismo puerto
+ok 11 - API unificada: inicia y responde desde el mismo puerto
+  ---
+  duration_ms: 33.313642
+  type: 'test'
+  ...
+# Subtest: Avatar médico habla únicamente con reproducción de voz y respeta movimiento reducido
+ok 12 - Avatar médico habla únicamente con reproducción de voz y respeta movimiento reducido
+  ---
+  duration_ms: 6.255858
+  type: 'test'
+  ...
+# (node:2894) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: PC3: confirmar por voz guarda un código y el médico publica su respuesta
+ok 13 - PC3: confirmar por voz guarda un código y el médico publica su respuesta
+  ---
+  duration_ms: 106.554111
+  type: 'test'
+  ...
+# Subtest: Interactions: lee respuesta estructurada de audio sin usar generateContent antiguo
+ok 14 - Interactions: lee respuesta estructurada de audio sin usar generateContent antiguo
+  ---
+  duration_ms: 1.039928
+  type: 'test'
+  ...
+# Subtest: Gemini: diagnostica HTTP 404 y no lo trata como error de micrófono
+ok 15 - Gemini: diagnostica HTTP 404 y no lo trata como error de micrófono
+  ---
+  duration_ms: 7.110212
+  type: 'test'
+  ...
+# Subtest: Solo la bienvenida habilita el acceso al rol médico y las pantallas no se superponen
+ok 16 - Solo la bienvenida habilita el acceso al rol médico y las pantallas no se superponen
+  ---
+  duration_ms: 8.590106
+  type: 'test'
+  ...
+# (node:2927) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: PC3: perfil persistente y aislado por identificador ficticio
+ok 17 - PC3: perfil persistente y aislado por identificador ficticio
+  ---
+  duration_ms: 69.497506
+  type: 'test'
+  ...
+# Subtest: PC4: mensajes obligatorios y errores traducidos al quechua
+ok 18 - PC4: mensajes obligatorios y errores traducidos al quechua
+  ---
+  duration_ms: 0.893243
+  type: 'test'
+  ...
+# Subtest: PC4: validación personalizada evita aviso nativo y ofrece modal de cancelación
+ok 19 - PC4: validación personalizada evita aviso nativo y ofrece modal de cancelación
+  ---
+  duration_ms: 6.511239
+  type: 'test'
+  ...
+# (node:2949) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: PC4: el nombre se convierte a MAYÚSCULAS, incluidas las tildes
+ok 20 - PC4: el nombre se convierte a MAYÚSCULAS, incluidas las tildes
+  ---
+  duration_ms: 1.304151
+  type: 'test'
+  ...
+# Subtest: PC4: autocompletado solo para el DNI indicado y sin duplicados
+ok 21 - PC4: autocompletado solo para el DNI indicado y sin duplicados
+  ---
+  duration_ms: 33.57985
+  type: 'test'
+  ...
+# Subtest: PC4: el autocompletado se integra con formulario, navegación y caché
+ok 22 - PC4: el autocompletado se integra con formulario, navegación y caché
+  ---
+  duration_ms: 2.364904
+  type: 'test'
+  ...
+# Subtest: PC4: dos contenedores, detalle separado y controles de navegación médica
+ok 23 - PC4: dos contenedores, detalle separado y controles de navegación médica
+  ---
+  duration_ms: 2.174197
+  type: 'test'
+  ...
+# Subtest: PC4: respuesta médica se guarda en servidor, vuelve a bandeja y refresca grupos
+ok 24 - PC4: respuesta médica se guarda en servidor, vuelve a bandeja y refresca grupos
+  ---
+  duration_ms: 0.953845
+  type: 'test'
+  ...
+# Subtest: PC4: idioma por defecto español y menú destacado con solo dos opciones
+ok 25 - PC4: idioma por defecto español y menú destacado con solo dos opciones
+  ---
+  duration_ms: 5.827251
+  type: 'test'
+  ...
+# Subtest: PC4: el selector global sincroniza el idioma en todos los flujos
+ok 26 - PC4: el selector global sincroniza el idioma en todos los flujos
+  ---
+  duration_ms: 3.751769
+  type: 'test'
+  ...
+# Subtest: PC4: traducciones de las tres rutas y textos dinámicos
+ok 27 - PC4: traducciones de las tres rutas y textos dinámicos
+  ---
+  duration_ms: 0.484558
+  type: 'test'
+  ...
+# Subtest: PC4: las respuestas y nombres del paciente no se traducen automáticamente
+ok 28 - PC4: las respuestas y nombres del paciente no se traducen automáticamente
+  ---
+  duration_ms: 4.041183
+  type: 'test'
+  ...
+# Subtest: PC4: bandeja con Regresar y Cerrar sesión alineados, sin Regresar superior
+ok 29 - PC4: bandeja con Regresar y Cerrar sesión alineados, sin Regresar superior
+  ---
+  duration_ms: 3.537322
+  type: 'test'
+  ...
+# Subtest: PC4: detalles mantienen regreso a bandeja y cierre de sesión
+ok 30 - PC4: detalles mantienen regreso a bandeja y cierre de sesión
+  ---
+  duration_ms: 0.926546
+  type: 'test'
+  ...
+# Subtest: PC4: cancelar disponible al final de identificación, preferencias y formulario
+ok 31 - PC4: cancelar disponible al final de identificación, preferencias y formulario
+  ---
+  duration_ms: 3.771799
+  type: 'test'
+  ...
+# Subtest: PC4: la cancelación descarta datos locales y protege casos enviados
+ok 32 - PC4: la cancelación descarta datos locales y protege casos enviados
+  ---
+  duration_ms: 2.737627
+  type: 'test'
+  ...
+# Subtest: PC4: detalle médico sin Regresar global ni botón Salir independiente
+ok 33 - PC4: detalle médico sin Regresar global ni botón Salir independiente
+  ---
+  duration_ms: 2.585073
+  type: 'test'
+  ...
+# Subtest: PC4: Cerrar sesión se mueve de encabezado a fila de botones y conserva su evento
+ok 34 - PC4: Cerrar sesión se mueve de encabezado a fila de botones y conserva su evento
+  ---
+  duration_ms: 1.003715
+  type: 'test'
+  ...
+# (node:3006) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: API PC4: personal médico consulta DNI, pero no puede alterar identidad ni con sesión válida
+ok 35 - API PC4: personal médico consulta DNI, pero no puede alterar identidad ni con sesión válida
+  ---
+  duration_ms: 46.919641
+  type: 'test'
+  ...
+# (node:3022) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: PC4: SQLite conserva identificaciones sin ofrecer edición médica
+ok 36 - PC4: SQLite conserva identificaciones sin ofrecer edición médica
+  ---
+  duration_ms: 272.824865
+  type: 'test'
+  ...
+# Subtest: PC4: DNI y nombre en el resumen, sin ficha separada ni botón de recepción
+ok 37 - PC4: DNI y nombre en el resumen, sin ficha separada ni botón de recepción
+  ---
+  duration_ms: 7.809471
+  type: 'test'
+  ...
+# (node:3048) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: PC4: salir del rol médico invalida la cookie y exige credenciales para reingresar
+ok 38 - PC4: salir del rol médico invalida la cookie y exige credenciales para reingresar
+  ---
+  duration_ms: 39.644942
+  type: 'test'
+  ...
+# Subtest: PC4: reinicia historial al salir o volver a consultar, y nunca reutiliza login anterior
+ok 39 - PC4: reinicia historial al salir o volver a consultar, y nunca reutiliza login anterior
+  ---
+  duration_ms: 5.002354
+  type: 'test'
+  ...
+# (node:3059) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: PC4: el caso queda registrado y se responde sin confirmación manual de recepción
+ok 40 - PC4: el caso queda registrado y se responde sin confirmación manual de recepción
+  ---
+  duration_ms: 56.083205
+  type: 'test'
+  ...
+# Subtest: PC4: confirmación natural, explícita y sin falsos positivos
+ok 41 - PC4: confirmación natural, explícita y sin falsos positivos
+  ---
+  duration_ms: 12.010526
+  type: 'test'
+  ...
+# Subtest: PC4: resumen técnico conserva región y discrepancia
+ok 42 - PC4: resumen técnico conserva región y discrepancia
+  ---
+  duration_ms: 2.918087
+  type: 'test'
+  ...
+# Subtest: PC4: agradecimiento no avanza la entrevista
+ok 43 - PC4: agradecimiento no avanza la entrevista
+  ---
+  duration_ms: 0.612155
+  type: 'test'
+  ...
+# (node:3081) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: PC4: migración no destructiva, 4 médicos con hashes y consulta de triajes por DNI
+ok 44 - PC4: migración no destructiva, 4 médicos con hashes y consulta de triajes por DNI
+  ---
+  duration_ms: 325.769922
+  type: 'test'
+  ...
+# (node:3088) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: P-21 · Graduación: cada eje en 0, 5 y 10 cambia prompt, diálogo local y borrador
+ok 45 - P-21 · Graduación: cada eje en 0, 5 y 10 cambia prompt, diálogo local y borrador
+  ---
+  duration_ms: 1.952981
+  type: 'test'
+  ...
+# Subtest: Tres personalidades: prompts, diálogos y borradores distintos
+ok 46 - Tres personalidades: prompts, diálogos y borradores distintos
+  ---
+  duration_ms: 1.044888
+  type: 'test'
+  ...
+# Subtest: Validación: ejes fuera de rango se acotan y los estilos antiguos se migran
+ok 47 - Validación: ejes fuera de rango se acotan y los estilos antiguos se migran
+  ---
+  duration_ms: 0.328647
+  type: 'test'
+  ...
+# Subtest: Seguridad: toda personalidad conserva las reglas de no diagnóstico
+ok 48 - Seguridad: toda personalidad conserva las reglas de no diagnóstico
+  ---
+  duration_ms: 0.461668
+  type: 'test'
+  ...
+# Subtest: Catálogo cerrado: las zonas de la silueta tienen cuidados y alarmas
+ok 49 - Catálogo cerrado: las zonas de la silueta tienen cuidados y alarmas
+  ---
+  duration_ms: 0.316528
+  type: 'test'
+  ...
+# Subtest: Asistente de voz: la sesión aplica la personalidad elegida en cada turno
+ok 50 - Asistente de voz: la sesión aplica la personalidad elegida en cada turno
+  ---
+  duration_ms: 2.212559
+  type: 'test'
+  ...
+# Subtest: API: borrador de respuesta con personalidad, sin registrar nada
+ok 51 - API: borrador de respuesta con personalidad, sin registrar nada
+  ---
+  duration_ms: 82.137858
+  type: 'test'
+  ...
+# Subtest: Interfaz: panel de personalidad, confirmación humana y caché offline
+ok 52 - Interfaz: panel de personalidad, confirmación humana y caché offline
+  ---
+  duration_ms: 8.741135
+  type: 'test'
+  ...
+# (node:3103) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Catálogo ficticio cargado y bandeja distingue demostración de tiempo real
+ok 53 - Catálogo ficticio cargado y bandeja distingue demostración de tiempo real
+  ---
+  duration_ms: 8.731552
+  type: 'test'
+  ...
+# Subtest: Concurrencia: 8 solicitudes persisten sin perder casos
+ok 54 - Concurrencia: 8 solicitudes persisten sin perder casos
+  ---
+  duration_ms: 51.594687
+  type: 'test'
+  ...
+# Subtest: Acuse idempotente y reintento de respuesta sin duplicar
+ok 55 - Acuse idempotente y reintento de respuesta sin duplicar
+  ---
+  duration_ms: 23.359195
+  type: 'test'
+  ...
+# Subtest: Validación de entradas y limitación del ámbito API
+ok 56 - Validación de entradas y limitación del ámbito API
+  ---
+  duration_ms: 5.654284
+  type: 'test'
+  ...
+# Subtest: Interfaz conserva mejoras previas y describe con precisión el carácter no clínico
+ok 57 - Interfaz conserva mejoras previas y describe con precisión el carácter no clínico
+  ---
+  duration_ms: 15.538305
+  type: 'test'
+  ...
+# (node:3114) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SQLite: migra JSON, conserva códigos/respuestas/perfiles y no reimporta
+ok 58 - SQLite: migra JSON, conserva códigos/respuestas/perfiles y no reimporta
+  ---
+  duration_ms: 206.534526
+  type: 'test'
+  ...
+# Subtest: SQLite: claves iguales no duplican y una escritura fallida hace rollback
+ok 59 - SQLite: claves iguales no duplican y una escritura fallida hace rollback
+  ---
+  duration_ms: 146.91556
+  type: 'test'
+  ...
+# Subtest: Captura el formato disponible, incluido MP4 de Safari y Ogg de Firefox
+ok 60 - Captura el formato disponible, incluido MP4 de Safari y Ogg de Firefox
+  ---
+  duration_ms: 0.901404
+  type: 'test'
+  ...
+# Subtest: Valida idioma, MIME, base64 y límites
+ok 61 - Valida idioma, MIME, base64 y límites
+  ---
+  duration_ms: 0.697793
+  type: 'test'
+  ...
+# Subtest: WAV PCM tiene encabezado y tamaño consistentes
+ok 62 - WAV PCM tiene encabezado y tamaño consistentes
+  ---
+  duration_ms: 0.166272
+  type: 'test'
+  ...
+# Subtest: FFmpeg: WebM/Opus a PCM mono 16 kHz
+ok 63 - FFmpeg: WebM/Opus a PCM mono 16 kHz
+  ---
+  duration_ms: 140.882458
+  type: 'test'
+  ...
+# Subtest: FFmpeg: MP4/AAC a PCM mono 16 kHz
+ok 64 - FFmpeg: MP4/AAC a PCM mono 16 kHz
+  ---
+  duration_ms: 137.423787
+  type: 'test'
+  ...
+# Subtest: FFmpeg: Ogg/Opus a PCM mono 16 kHz
+ok 65 - FFmpeg: Ogg/Opus a PCM mono 16 kHz
+  ---
+  duration_ms: 123.497919
+  type: 'test'
+  ...
+# Subtest: FFmpeg: WAV a PCM mono 16 kHz
+ok 66 - FFmpeg: WAV a PCM mono 16 kHz
+  ---
+  duration_ms: 118.792261
+  type: 'test'
+  ...
+# Subtest: STT ambos idiomas conserva idioma y texto literal mediante proveedor simulado
+ok 67 - STT ambos idiomas conserva idioma y texto literal mediante proveedor simulado
+  ---
+  duration_ms: 117.999513
+  type: 'test'
+  ...
+# Subtest: STT no envía audio quechua al proveedor español
+ok 68 - STT no envía audio quechua al proveedor español
+  ---
+  duration_ms: 58.510562
+  type: 'test'
+  ...
+# Subtest: TTS quechua no recurre a voz española ni a Gemini experimental sin permiso
+ok 69 - TTS quechua no recurre a voz española ni a Gemini experimental sin permiso
+  ---
+  duration_ms: 1.610274
+  type: 'test'
+  ...
+# Subtest: TTS dedicado quechua valida contrato y devuelve WAV
+ok 70 - TTS dedicado quechua valida contrato y devuelve WAV
+  ---
+  duration_ms: 2.216823
+  type: 'test'
+  ...
+# Subtest: TTS español envía texto sin truncar y verifica formato
+ok 71 - TTS español envía texto sin truncar y verifica formato
+  ---
+  duration_ms: 1.587128
+  type: 'test'
+  ...
+# Subtest: Preguntas guiadas y mensajes de voz traducidos antes de TTS
+ok 72 - Preguntas guiadas y mensajes de voz traducidos antes de TTS
+  ---
+  duration_ms: 0.320319
+  type: 'test'
+  ...
+# Subtest: Asistente quechua: resumen sin etiquetas españolas y sin fallback español
+ok 73 - Asistente quechua: resumen sin etiquetas españolas y sin fallback español
+  ---
+  duration_ms: 3.182077
+  type: 'test'
+  ...
+# Subtest: Archivos activos no usan reconocimiento o síntesis nativa, caché incluye módulo nuevo
+ok 74 - Archivos activos no usan reconocimiento o síntesis nativa, caché incluye módulo nuevo
+  ---
+  duration_ms: 3.106079
+  type: 'test'
+  ...
+1..74
+# tests 74
+# suites 0
+# pass 74
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2012.321951

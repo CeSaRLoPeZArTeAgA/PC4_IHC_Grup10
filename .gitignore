@@ -83,3 +83,6 @@ PC4_*.zip
 
 # Dependencias
 node_modules/
+.venv/
+__pycache__/
+.respaldo-voz-*/

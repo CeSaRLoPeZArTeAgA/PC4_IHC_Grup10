@@ -1,0 +1,7 @@
+{
+  "a6371749e5e2bfd2ee2d5364364c9c7b163354c1dab7330373ed03eb94a09aa3.wav": {
+    "model": "gemini-2.5-flash-preview-tts",
+    "voice": "Kore",
+    "sha256": "10e3b9a4bd5aa33dba9c27d8523ea12e2c66b633820fc23b87742536422653c1"
+  }
+}

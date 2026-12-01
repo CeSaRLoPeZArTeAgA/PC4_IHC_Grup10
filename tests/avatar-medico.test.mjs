@@ -12,8 +12,10 @@ test('Avatar médico habla únicamente con reproducción de voz y respeta movimi
  ]);
  assert.match(js,/Dra\. TriageVoz/);
  assert.match(js,/function setAvatarState\(state\)/);
- assert.match(js,/audio\.onplaying=\(\)=>setAvatarState\('speaking'\)/);
- assert.match(js,/utterance\.onstart=\(\)=>setAvatarState\('speaking'\)/);
+ assert.match(js,/onPlaying:\(\)=>setAvatarState\('speaking'\)/);
+ const client=await fs.readFile(new URL('../public/voice-client.js',import.meta.url),'utf8');
+ assert.match(client,/a\.onplaying=\(\)=>onPlaying/);
+ assert.doesNotMatch(js,/SpeechSynthesisUtterance/);
  assert.match(js,/function disableVoice\(\).*setAvatarState\('idle'\)/);
  assert.match(css,/doctor-avatar\[data-state="speaking"\]/);
  assert.match(css,/prefers-reduced-motion:reduce/);
