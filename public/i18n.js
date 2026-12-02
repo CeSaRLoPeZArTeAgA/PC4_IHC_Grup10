@@ -14,7 +14,7 @@ const rawTextExcludedSelector=[
 ].join(',');
 function notClinical(node){
  const parent=node.parentElement;
- return parent && !parent.closest('script,style,code,pre,svg') && !parent.closest(rawTextExcludedSelector);
+ return parent && !parent.closest('script,style,code,pre,svg') && (!parent.closest(rawTextExcludedSelector)||parent.matches('[data-photo-ui]'));
 }
 function restoreText(node){
  if(!notClinical(node)||node.parentElement?.closest('#homeLanguage,#choiceLanguage,#language'))return;
@@ -47,11 +47,11 @@ function walk(root){
  if(root.nodeType!==Node.ELEMENT_NODE&&root.nodeType!==Node.DOCUMENT_NODE)return;
  const el=root.nodeType===Node.ELEMENT_NODE?root:null;
  if(el&&el.matches('script,style,code,pre'))return;
- if(el){for(const attr of ['placeholder','aria-label','title'])restoreAttr(el,attr)}
+ if(el){for(const attr of ['placeholder','aria-label','title','alt'])restoreAttr(el,attr)}
  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  let node;while((node=tw.nextNode()))restoreText(node);
- if(el)for(const descendant of el.querySelectorAll('[placeholder],[aria-label],[title]')){
-  for(const attr of ['placeholder','aria-label','title'])restoreAttr(descendant,attr);
+ if(el)for(const descendant of el.querySelectorAll('[placeholder],[aria-label],[title],[alt]')){
+  for(const attr of ['placeholder','aria-label','title','alt'])restoreAttr(descendant,attr);
  }
 }
 function apply(lang){
@@ -234,3 +234,5 @@ window.triageConfirm=message=>triageDialog(message,true);
 window.alert=message=>{void window.triageAlert(message)};
 window.__pc4I18nValidationReady=true;
 
+
+// PC4-FOTOS-I18N-V1

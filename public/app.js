@@ -447,7 +447,7 @@ $('simplify').onclick=()=>{
   msg(questions[question][1],$('simplify'));
   $('simplify')?.classList.remove('highlight-pulse');
 };
-function details(root,entries){root.replaceChildren();for(const [key,value] of entries){let dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value||'Sin dato';root.append(dt,dd)}}
+function details(root,entries){root.replaceChildren();for(const [key,value] of entries){let dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value||'Sin dato';if(key==='Fotos adjuntas')dd.dataset.photoUi='1';root.append(dt,dd)}}
 // PC4-HISTORIAL-RESUMEN-V5
 let pc4ReviewRun=0,pc4ReviewPromise=Promise.resolve(),pc4ReviewNarrative=null;
 const pc4Consent=document.createElement('label');
@@ -463,7 +463,7 @@ function renderReview(){
  const entries=[['Paciente',session.nombre||session.alias],['DNI',session.dni||'—']];
  if(qu){entries.push(['Zona confirmada',session.region],['Molestia',session.answers.motivo],['Inicio',session.answers.inicio],['Intensidad declarada',session.answers.intensidad],['Síntomas adicionales',session.answers.adicionales]);}
  else{entries.push(['Región anatómica seleccionada',r.region],['Localización sintomática referida',r.location||'No precisada'],['Motivo de consulta',r.reason],['Tiempo de evolución',r.onset],['Intensidad referida',r.intensity],['Síntomas asociados',r.associated]);if(r.discordance)entries.push(['Observación clínica',r.discordance]);entries.push(['Resumen clínico',r.summary],['Valoración',r.observation]);}
- entries.push([qu?'Fotos':'Fotos adjuntas',session.images?.length?session.images.length+' foto(s)':'Ninguna']);
+ entries.push(['Fotos adjuntas',session.images?.length?session.images.length+' foto(s)':'Ninguna']);
  entries.push(['Ritmo de respuesta',userProfile.rhythm==='pausado'?'Pausado (>10s por pregunta)':'Normal (≤10s)'],['Correcciones registradas',String(userProfile.errorCount||0)]);
  details($('review'),entries);
  let correct=$('pc4ReviewCorrect');if(!correct){correct=document.createElement('button');correct.id='pc4ReviewCorrect';correct.type='button';correct.style.marginInlineEnd='12px';$('summarize').before(correct);}
@@ -859,3 +859,5 @@ import './navigation.js';
 import('./i18n.js').catch(error=>console.error('Error del selector de idioma:',error));
 // Actualización colaborativa entre dos navegadores/sesiones de demostración.
 setInterval(()=>{if(!$('doctor').hidden)loadRooms();if(sent&&!$('patient').hidden)refresh()},6000);
+
+// PC4-FOTOS-I18N-V1
