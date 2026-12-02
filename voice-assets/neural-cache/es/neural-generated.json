@@ -1,0 +1,207 @@
+{
+  "2917ca3261c34238d1d2ce3aa86614e28c2f95fbd0d43bd45c1af8e0037ef40f.wav": {
+    "model": "gemini-2.5-flash-preview-tts",
+    "voice": "Kore",
+    "sha256": "c5bccf408c8e4d6a1f0d0a6c2439a9caf08716814e76f681cfd44c7b02898a0c"
+  },
+  "0191c579245f2c698090da96c6d1245bd5d75825ef30582bc4d17b53524b9a35.wav": {
+    "model": "gemini-2.5-flash-preview-tts",
+    "voice": "Kore",
+    "sha256": "0aa7f8749ee642d5e668e545df05dae0d5041ea8ab93bfa761f8b263077ee9d9"
+  },
+  "6d44c97f691033d205054eb3b4a0c3d8448617f6d69a143a381a26596421bdbb.wav": {
+    "model": "gemini-2.5-flash-preview-tts",
+    "voice": "Kore",
+    "sha256": "72c46586cb4100d16653a24d79e45c81e987b738df31481f4f9483266ebf973c"
+  },
+  "039549aa32dcccc75461374589548424d44cd2a2db9243a074f80443a5cb37bd.wav": {
+    "model": "gemini-2.5-flash-preview-tts",
+    "voice": "Kore",
+    "sha256": "618616e1a5e475839467175c5738660b481de0a7d0d062f26627aa58a4320a58"
+  },
+  "d055a2afe09cfaa2d9a90bded0e0aea172738e19f10987cd572f8ea94f766a38.wav": {
+    "model": "gemini-2.5-flash-preview-tts",
+    "voice": "Kore",
+    "sha256": "cf256cdb41b1e299410f79e722a0b7efd72a416021b77262198de6cbdc544461"
+  },
+  "00095053d513f1238de5d3cf388c5633fe9cd442ef308f553e0f81126c5b776b.wav": {
+    "model": "gemini-2.5-flash-preview-tts",
+    "voice": "Kore",
+    "sha256": "77fa06f82fcf8128981d49a3dc2ccefff3f30e6564d8afa758f97665c0b466e3"
+  },
+  "7a9870f793936fd39a417f3745f9e23bf8e7fc57d785db3e33a0daddecec0976.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "6848d4418ffba774e756c5b84344fd5ecadd51e056638e3c0ba089e1a3ab65e4"
+  },
+  "68e3f8f37dc49c26e3a2af17ae1a9db446a19d2de80df0e882c38c02d24f2f14.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "62311fd19ce555acb1a520ad287b7538072e304afc91f6515efb528c9a2481fc"
+  },
+  "b432a0d3283a7df69659580e8dc4524e23f899e7489aee597005c512a8d4d009.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "5b29e834c38a8603b63aad7c68d2c3a2522f0165f4298ae716042d44fceb6ce9"
+  },
+  "1156bac334c9f771dce5435c700fe9649c9a74e07129150de8423b0158d77e58.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "081216f960f8e8e5853cb5a26920f263082d09663a2bf57f517b4f010f3c01fd"
+  },
+  "b3c566095feda66ce623df4730df8957b4043e2ef9c9601fcbb86188ee8a9441.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "60a529be0013a0f333ff3fc4a746155b0fa23cfc9301ab889bce14d6b6e06115"
+  },
+  "830fd7618e23a8a74f91a7ae52fc221e11aeadee40249c2a18f633367c791eac.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "37eea2db8174970e967ba4808ee5660a4292eeb3e5dfc8d522ea9a5e6bdcf78a"
+  },
+  "29ab3562c03c4e9c23bf8a96706d1ede2b47e0c2b2daed65130a13af71a9b520.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "cdf574dee451f7f1d20d97d5df96e464943c5d36cca49733ef8f35e00730e4d9"
+  },
+  "758da9f98dccdb7c4fb33d828a0423652485781b63c72e19aa59235ea56979cd.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "99c4335f84869ec964019da4d8f4b12d46dfe25227e5512fc460649a13e04a0e"
+  },
+  "67041f2a678863d788e806d0d7775a1c5f7f446db629949857d2a357e87442d1.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "b248c81eb4605187750e2ed421708bf062232981c04a46bbdbfb5b4e232799ee"
+  },
+  "07d3165bff2245928e379bdcd8c0a9dc7bcca2f7a00e2a45e68c50517c815aa1.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "88ae964e901dd0125ee5fcba113df252092d78e57e18dea2f02d1b0bfcfd862c"
+  },
+  "60f2e5403e4809aab1ecc2bbdf10c2ed0ba4e8ca444bffc48ecc57f31a527673.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "6b1274d6de6dfd7fc0c3bf2892dab14d940aa620e71195f5630ccdf9cddff4e2"
+  },
+  "a3191f79337b3c47fbd0cf74be5a723650a1cfd0ed340399e39cc2bf7a5e81c8.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "3096da160aaa11d407c045f240c9f0db658f676603ef4369aef20e3ef131fc68"
+  },
+  "b5f814d7858744ef38acdff6d5c907fa2f6147002ed700cef8ea3a9d901a2204.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "fc686b8c9b705b2255f5493e9c5d39cbff08ef1dc14e7e97f92bc6b6e6867ce2"
+  },
+  "10fd6e4c1d3393c9dda458e1c5aae4375f612b4f6a9e4cb3798860056ec21596.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "8925f0094a8e1a94e443a5aade44ccedec587ec62d3eac1ae4cf076e09ecd663"
+  },
+  "1fe8556dce4747dfe58020c78cf1fc868bcfb403ab1c2da092742ffecc234f83.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "4662f915b17d1a4c816d2a318ae58a45a9417d8b0d2afe32c5da0b7c61e3e601"
+  },
+  "4551dbc7873485f3611cacc6a309dccc8811052c89c38848abb1b6ec217b3f35.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "0fba5d54f069b22024a01213529ba89db4045286207d895a44c59ce847db4d33"
+  },
+  "3c632f87f60bb07d28cf23ea003bdb5db8a2c36e9169fafcf127dfa53cb1fdf8.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "68fbd3eefde85ac3764099c1a86709831667716fe135f742a8df949597539c8f"
+  },
+  "8c5404fab057a2a3bc3f08579d249d509f53157e9b1e56065132a44b0722f1b8.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "b2de90f026a356b5667775db9b7895ae8f7edc58b804996421415c117e998e6e"
+  },
+  "45f8ef9301f6c489dd16617e6c10f83dc00bf5e445159ebfbf53fb06c72a5835.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "8fe443843e9b56940383f4dd886aa8d47a52a90c96f79b6f7e6c310d46ac9de3"
+  },
+  "bba4a61c426df319af2f7981c5cf7ce834d1b4d3135f7d4afdfe3cf4144f643e.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "84e65e3e321674613d6edc9d9b8e40126a8ba5742aa289faf18419c7b47fcb20"
+  },
+  "60d1eeb9037e4100e099e93a6c8eb16ae0e8cc6338e1c5f7cad4468f6803a3ba.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "6d645a3f5f5a5b3dee8d9276795d13085c492cf4b329ffdbf6d6e797315811d3"
+  },
+  "3b05200f4b8de880ad1028610305626eb40977b0e13d9970d365285a716615e1.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "8f046aa450a39a7a6263038d5d4a2781867c7210caef1792747317c6767cb266"
+  },
+  "fd6fd9508a6ab43d5273545ef26a87a482ebf7c078ccd6bbbd84223966b0d2ff.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "514c1326fd5d3094d2d4a937b3b0e5da7e8d838a37f7a11f837022a3ff85cddc"
+  },
+  "4b3ef899fa77c6d6c4af3f4c109b5b050b5ed2c8884e82a123dcb1559d39dedb.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "06c951132d5ee424fd78263d06785918e69a08c2041c3edb53828131ad53a215"
+  },
+  "1e0092088e8328289220751f3912d8bb564e085f6af8cfa413b2f8674868b947.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "9ec1acdfcceece57982e99aa571ea605aeaedca0f455e577ce6092a6a686b33c"
+  },
+  "7b1026af6c44804d2642c13ee801e95fd4542f43f92a4cbe6fd5e722f1267015.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "9fad412b4495d89fbbc71deac58058d6bf671fc86e5a379d8ee2bdd02ff8bc0b"
+  },
+  "b231b6e853b146f8667ab09baa350417fa3e2d67ee82a570da441f94ac6c95df.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "ad816c8d24b4abce5b03493d6f19dc052cd8196d6c3a65fc56172c29c8602352"
+  },
+  "38eca2d427f0e4103b1e9661f21479fa1a68b6818d35adf40abcad7d4735abd3.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "0341a326ccc14d85b960f13417b8587f0ffcb91ab84c454f252e100c686b0d99"
+  },
+  "3264e7f40388f7c17bca39ef37a116330ee75a743b9c5cc99e2c85d76632d370.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "541556289c40d1b57b15a51036baea0537ee232813446f9d494937701be4fb1f"
+  },
+  "cd6d1733a449a2b64025eacc2a482001bc8a4d3b8315f6afae0a69285886f6b9.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "dd1a9c8ab995cc32dbc49fb98004e53a9df4493258b158960ff6a2837d2eaae6"
+  },
+  "f02b1eded887ec50c8ea68db94b5d55731d91edbe160e202bca42c682033d22b.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "7e8b44cc626d33cd62ed91f4868961f39e2ae7c27cc44a2b36fa74a572c0f0b2"
+  },
+  "00e434086576b793f9a98f81fb2a536876083d9043ce89644a2ab0494d9e609b.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "b9f70aab13afc7c0f0fca6c68375f613a1a4094a445f577b851899033b502193"
+  },
+  "d1befb03aa2a885aa639ac524b659789fbfee2c22176e8fc0022cd16c75b38c5.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "fb0df2e400e6ccc8921a58c98eb5ee5ecab1f499fd2a4e657ca305466eff87be"
+  },
+  "82001a75511bb35c831f1e7eb8e66105963ee70627a2abd902b48fef56a0f7c7.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "b6496a4a95e0c699d96b7866952ae0fb824379205d6760236850683e7acfd3d2"
+  },
+  "a2c1b69314a81d941417b77bb494d98b5dc46b1b0a7f8d6e6fbba329958bec01.wav": {
+    "model": "facebook/mms-tts-spa",
+    "voice": "MMS",
+    "sha256": "b11fec39ae82d6606bf57e30a6d1ce874874a7cc4dede14158e73de2c8adb450"
+  }
+}

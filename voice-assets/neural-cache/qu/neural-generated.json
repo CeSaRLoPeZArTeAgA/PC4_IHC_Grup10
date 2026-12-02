@@ -1,0 +1,237 @@
+{
+  "674b12f7201d446ef030c3d6be6de9c02481da0089783bd5571d0c65b695bc4b.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "7ec385c28d880aeef2e4cab095a1039c629fb11dd6624268597e2f85f231c3ad"
+  },
+  "360bfb141e824d713413cf8c293585a0233fe66eecbf0c92efd17fd39ca25164.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "c704eb7b184935fb952949b3003f67384307c5e31d0f7d5af36d42405ad37a18"
+  },
+  "eea2dda00c32742964f1ed3a946cdcaddf8ca0031bd5ff12d87bb6e009f7d88f.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "f7db49dcc4b18709890e2562326ab18e1c979915afb0a66cc1b1c40fe15365cd"
+  },
+  "142b79282e4633b4b5ab83be5df791e2efcd895d23dffcf31a1d3e59ef4e3ee4.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "a4ccdb090390c56db62a8e58e1ff102af91ded6d9ad518c620984f483a4bb150"
+  },
+  "e44edb77b17de58f6dcd0174e1a249297acd271c856543f320fc5ed5cc0729b8.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "915ff68b86befcc0f0cf2ce9746094550db793f273646057724c705496a4b6f9"
+  },
+  "cb493e80e81047d0fceb0366533a9639124df669bc32d061fa8a7a2a24b9d1a6.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "9ac8f3da47de608ef8d738adc5289ce1dcefa1dd30463a0dbd6b7b4cd77d0ea3"
+  },
+  "2d7457420b88b474083440fcca7e9b4993b0c58e7ce18ce9ef5e4164ae9888ef.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "b8d8db5a63c997b5be9765ac0afef5e290d81bc1a3b080a14e72ba1f019cdbef"
+  },
+  "01eb765b6989ae1fcb227b2ca8e36cf33e6182177a37bf86241b580c394f1873.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "490121166fa173d2e1e876329d1235b788ad45fe47b0244452244fd3491edc89"
+  },
+  "31740cb0408b10b1f79f6ce7ebc6b2856e66055a827f5c24027e7ac8f04d0bdf.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "8ac9d0bd1328ff606e3472e36d222000d34badc0560f52e87f7d6a1b424897c4"
+  },
+  "ce6b41aa756b0d8c220a0b6f8ae3c676991bcb2a135734e53a5bdc1ac6ba9fe2.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "df5f297b009e53f869614fea1020244d2801eafa068c35fe68c6d95e0a60b52b"
+  },
+  "1bd65885c267db30ad5f4ee461bc1a259636a95cd15435bd7f52e6b804122bf4.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "d10f299c7281e230acc0740d24e83313089ea34bdf57eac2c78994a72b8a672e"
+  },
+  "5016aacd949f69f314d01bec7f1d1b7deec94f5bf956e30f208344818c2c0dde.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "a715c115ec21970f5afdeff9e5e5409920d9a0354829fbc8b38638d9e70cb56d"
+  },
+  "7e1a030e60def14be56e95fc0a42917950e343a00e5d0bfb5a3c1a96dfd9d0e0.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "6716eac1d2da16dc3d6b5e03180c2d91181d4dd0998a0b42f75e5eea6be8285c"
+  },
+  "73a6571484d1fa76313e0856c2419a49e5a10da9b04485b92ac61db0fa8aab23.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "49411c326886259e5b6984a013b7d823021b7302ca14ba04debb63c23f91a0bd"
+  },
+  "f504fba7975db759a05b78fac8bfac9445756bc85a9b043926bfac457743d8be.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "e55762e49889a0c3bcb702abf84c5d8cce5bbc33d5966b4f1fca2ecf6e296305"
+  },
+  "d8b268ab9dd93657a9eedb6bc4d2ee333eed58b46ab92389f722bb8ac5ea2a69.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "59bcfda265eff15c5b6869d33b637872f30934235233c2c86949c2b757912ee7"
+  },
+  "9d44e8f6e5757ea3d1de7e6db5c1aa372e4f3c198574f7410774ef89092e563b.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "5351dddabe3ddc124c107b324b354cc51785b5c0394c8db93958d6e9d171a733"
+  },
+  "500e1726f82823b79b0de12f19f8148b2720cd5c4ea488511d76fcd2d86112e6.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "d09c778e8f7ce2879f854af52a8cb9c0f582f237e876e27bb5c6fc1016de969f"
+  },
+  "f63494f2a59756d95d77e8d7530c2a6e7c29c9a1ea350a8a9a57bf2cdd6cf16b.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "7a871a99c96a184600a71900271c18bb710857a5a721e45fd53d1e286aba2e29"
+  },
+  "23360f889fabff8cdc5afff77be642decf7b3ba5b65dfd928af77d8ffb5e76e1.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "206fbbdf2ae65e438a072d67ffaa5028044de7c7ff1274dd6ff1973f16d79b60"
+  },
+  "86029144d57b905af5822a52cbff47436fd3fe2a63539cbc1e611d6d5e48a684.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "3cecb0b5f8bba2057d62c1e9de7ae1038325457c795f1411a7cea3e2271a0426"
+  },
+  "540d5d02d438e5f0838cf16e1ab059396a4299eec1a6f3702c23c1a4fb55ae99.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "73adafeaa744c0309700e6bc73e7a3d00c597082bdf597ca78813c4bf4186b51"
+  },
+  "42ed7e2faf9fd18a7dc093a2ad50e7569630ec6cf73b0ef29dadda1dbbe33892.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "c997135f293704363ffa0c73573826b146cc4bb35ce18b0ce619d5ebc92590b9"
+  },
+  "594db9a859a2db223974d47e30d93e006f9f64559e9349594961adcfdbb5d9d4.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "078109b6d8e6f66dd8c3feffa7d13a6d64d9586ab67bb06fa21c0b7d92202277"
+  },
+  "87e4881f51699b81659a6333fb7fb5d1c28dd189e3dc378b09d6ce510751bb75.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "4be777d54c39bbaaed48d135831ba9bc3e5268c53fdc044ab963729207299e3f"
+  },
+  "9148db95193f1721e356a00a6f2c14b99f83689bb77b78125af6c291918c0ef7.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "cce914e052021dc21a4fba69b9f6ccd1e072d752e54184a98513f5f27b68845c"
+  },
+  "c046364efe7f0d03fd3dffeb3b6e7e3d76ac82ccca8444b4cfca90a82dac0831.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "8da680d363d28a371254b46f5e51c94a6d893384f8e8876229a1558469eddca0"
+  },
+  "ca2c250ecb48e5a15edc08f5a8f7d939caffcf3fa812f00bb2438b0f5d9f1be1.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "43b3496ad74a9f598f774ef322054a030cd0f5887105c525be0d826d1300a35c"
+  },
+  "4e2a3eb697d6e7ba310258cdafba914613e1e1fa6cc6b475e5d289359d704cd2.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "92c399f20b72204b853b7ed6f9fc28a7786e32d8481de2797d7a6561680c90fe"
+  },
+  "3e8dc7e5e5eddce824352068dffa3bfb244fd569b6739327103cdb33a4f5d729.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "1038bd752c812d7f63b303f24be94be5ca2bf23d3cefa3e267f24486c3239447"
+  },
+  "607a6f8c6f35a992fef099a8f169e5603241e3d4a4197243baaf9f5b0e2957ff.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "c8da435f5ae8d1a9791374127860b1d1b6bb2f06d4a125ccc64c69ab3220a40d"
+  },
+  "0cda68ecbeea11051ba04c0ab60a5e391b2ea4163b55e1da7bc1e01e1c3b01c1.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "28ea87ce81b8c35b37f14f2de7e1edebc4ab4eb3668c42f2f8cd8105b40389e2"
+  },
+  "20c7b28558ce4ebeb77f5fae35305c3892cdcc4d31459e1a6c16c90e2986b2ce.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "78d8e90eb1edb8fd2532cd49dfa6e6c040a63f61b1b0efe79c81cf8f5113d997"
+  },
+  "3783a426120f7c7237d1c9a920c7490434c9c80dff19314a364ac847e51c600e.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "dfe1334b62c9b2cae457b235f1ff1bac84e6de681872bccf4b3ada0b745173f0"
+  },
+  "45465af955ab6ceb5981af838f5b7165ea043ac57f0862aa0dca7cb0d0933509.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "d744845cb94f610ab5d2dad3c081b6e409f14fb3f949874ac255b174427ffd75"
+  },
+  "162f83a91144cf2c28e708cc08f781d177e7cc4e56ddc7ea4e32ce4f2377c2da.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "85cd327bc03d56c4787f4e5107b376828a4790e27b8291bd8c71d3ffd26c05ff"
+  },
+  "cfe9ff1d15886b261216407837321488ed08a8fe1c7100d593605730109127cc.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "0dbacfb350cd212c7f0ab8c072ada303d0afa0c5dcf457010f3f844ac94c27cb"
+  },
+  "84e94e3d7e5d2e6419e80df61ebbf2739c583fa3ce29be8c1177ecac4071996b.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "c97ab98cdf422fadb8b72579f2bf7db98ee3fb12d79967d38de04b3ab847f332"
+  },
+  "27efe077fe46a3483f46eb3864785c23c0f5c2f93cd54c33531810b5da0d6566.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "6270d6f8b712c62d8df344432321fc38975a05146849524b940387096d897bf0"
+  },
+  "6c2102ba2fa5353b922460d507c6e002b1c84897a3a6f2edabc8234de473e88c.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "bcbefefdfd8c181b15a3689c96c9d7c509737e8f42ec5ee7883b362cf1942031"
+  },
+  "d8410bd1852e056a336485c810dbf1282eaab3f98b7fa29934e8ca876eec5de2.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "2ac813032a14dc8eb9f3ae26dcfa79b27c4763ff17e0a9177473ae5ec2d3d785"
+  },
+  "8a34b12c125f12542b23ef374db418db629d9ce11b74c20d8d93dd66330d5f21.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "a5b70c2bfc78eee2cb1cac38846203794e04c903d556f8a1f08588860d2b39f9"
+  },
+  "a0ab61cf5e1877ad2269ceb8a3c759532d9c5492f90cf3f21e75c01e75d23047.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "1351dc8cd8360d9745c0fab9dbda88c39f5120c7244b6a621b5e9f497348cf6b"
+  },
+  "352b3211786a6dffe2be84fda11e29954404aebbe50cb27daab719e751f99407.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "0e14739eb689fa63a21137e1fa85e98803c5f93c29753ad9881b0dd76c8889d2"
+  },
+  "31cc14e5dbf90534068c530cb875862f268d1ec4a31b48d426e23f55f054aead.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "bcaf30d8ad500f90e754f8e5a9acee85faa2e03b730dcdba8de94b9a6e3e8f8c"
+  },
+  "639cc3ce9aa37338e1a03935fbf92fa2c467e26cb04817d49594bc5b9dd78a23.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "03f4c5396c274231f96dac02f2d26ef81e86b12b458459a305736ab9f2a33320"
+  },
+  "b99e66f0cfd2ae7e8198753aa35c53beef73c8f605a4a0134ec135c3e90ea42f.wav": {
+    "model": "facebook/mms-tts-quz",
+    "voice": "MMS",
+    "sha256": "4a216dfeb88d78fdcd580fd402e75c2c75d186bac091d1b73f3f8a634b642a13"
+  }
+}

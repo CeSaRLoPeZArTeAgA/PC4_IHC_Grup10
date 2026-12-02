@@ -1,5 +1,7 @@
 // Navegación PC4: cada ingreso a revisión reinicia la consulta y cada acceso médico exige login.
 import {mountPersonalityPanel} from './personality-ui.js';
+import {playVoice} from './voice-client.js';
+import {translateUiText} from './i18n-dictionary.js';
 import {mountPatientNameAutocomplete} from './name-autocomplete.js'; // PC4-AUTOCOMPLETADO-DNI-MAYUSCULAS-V1
 const get=id=>document.getElementById(id);
 // PC4-MAYUSCULAS-PACIENTE-V1: mayúsculas inmediatas en entradas escritas por el paciente.
@@ -21,7 +23,7 @@ for(const id of ['patientFullName','alias','answer','vuiInput']){
 
 const main=document.querySelector('main');
 const home=document.createElement('section');home.id='welcome';home.className='entry-page';
-home.innerHTML=`<div class="entry-symbol" aria-hidden="true">✚</div><p class="eyebrow">UNI · CC451 · PC4</p><h1>TriageVoz Rural</h1><div class="home-language-box"><div class="home-language-icon" aria-hidden="true"><img src="/icono-idiomas-aq.png" alt="" width="58" height="58" loading="eager" decoding="async"></div><label for="homeLanguage">Seleccione el idioma</label><select id="homeLanguage" aria-label="Seleccione el idioma"><option value="es">Español</option><option value="qu">Quechua</option></select></div><div class="home-accessibility" role="group" aria-label="Opciones de accesibilidad"><label class="home-accessibility-option" for="homeContrast"><input id="homeContrast" type="checkbox"> <span>Alto contraste</span></label><label class="home-accessibility-option" for="homeLarge"><input id="homeLarge" type="checkbox"> <span>Texto grande</span></label></div><p class="entry-description">Registra las molestias mediante voz, texto o selección corporal. El profesional de salud revisa el caso.</p><div class="entry-actions"><button id="entryPatient" type="button">Soy paciente</button><button id="entryDoctor" type="button">Personal de salud</button></div><button id="entryReview" type="button" class="entry-review">Revisión de diagnóstico · Consultar mis triajes</button>`;
+home.innerHTML=`<div class="entry-symbol" aria-hidden="true">✚</div><p class="eyebrow">UNI · CC451 · PC4</p><h1>TriageVoz Rural</h1><div class="home-language-box"><div class="home-language-icon" aria-hidden="true"><img src="/icono-idiomas-aq.png" alt="" width="58" height="58" loading="eager" decoding="async"></div><label for="homeLanguage">Seleccione el idioma</label><select id="homeLanguage" aria-label="Seleccione el idioma"><option value="es">Español</option><option value="qu">Quechua</option></select></div><div class="home-accessibility" role="group" aria-label="Opciones de accesibilidad"><label class="home-accessibility-option" for="homeContrast"><input id="homeContrast" type="checkbox"> <span>Alto contraste</span></label><label class="home-accessibility-option" for="homeLarge"><input id="homeLarge" type="checkbox"> <span>Texto grande</span></label><label class="home-accessibility-option" for="homeSpeak"><input id="homeSpeak" type="checkbox"> <span>Leer instrucciones por voz</span></label></div><p class="entry-description">Registra las molestias mediante voz, texto o selección corporal. El profesional de salud revisa el caso.</p><div class="entry-actions"><button id="entryPatient" type="button">Soy paciente</button><button id="entryDoctor" type="button">Personal de salud</button></div><button id="entryReview" type="button" class="entry-review">Revisión de diagnóstico · Consultar mis triajes</button>`;
 const identity=document.createElement('section');identity.id='patientIdentity';identity.className='entry-page';
 identity.innerHTML=`<p class="eyebrow">IDENTIFICACIÓN DEL PACIENTE</p><h1>Antes de comenzar el triaje</h1><p>Ingrese datos del paciente que pasara Triaje</p><form id="patientIdForm" class="identity-form"><label for="patientDni">DNI (8 dígitos)<input id="patientDni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" required placeholder="Ejemplo: 12345678"></label><div class="patient-name-autocomplete"><label for="patientFullName">Nombre completo<input id="patientFullName" maxlength="100" autocomplete="off" required placeholder="Nombres y apellidos" autocapitalize="characters" spellcheck="false" aria-autocomplete="list" aria-controls="patientNameSuggestions" aria-expanded="false"></label><div id="patientNameSuggestions" class="patient-name-suggestions" role="listbox" aria-label="Nombres registrados para este DNI" hidden></div></div><p id="patientIdError" class="form-error" role="alert"></p><button type="submit" class="primary">Continuar al triaje</button></form>`;
 const choice=document.createElement('section');choice.id='patientOptions';choice.className='entry-page';
@@ -70,6 +72,23 @@ async function cancelarTriaje(){
 
 caseFinish.onclick=()=>{get('restart').click();render('welcome')};
 let page='welcome';
+// PC4-VOZ-NATURAL-V44: narración opcional de instrucciones fijas, sin datos clínicos.
+let screenVoice=null,screenVoiceNotice=null;
+function stopScreenVoice(){screenVoice?.abort();screenVoice=null;if(screenVoiceNotice){screenVoiceNotice.remove();screenVoiceNotice=null;}}
+function narrateScreen(){
+ stopScreenVoice();if(!get('speak').checked||page==='form'||page==='voice')return;
+ const texts={welcome:'Registra las molestias mediante voz, texto o selección corporal. El profesional de salud revisa el caso.',identity:'Ingrese datos del paciente que pasara Triaje',options:'Elige el idioma y las ayudas que necesites.', 'doctor-login':'Selecciona personal que atenderá.',doctor:get('doctorDetail')?.hidden===false?'Revisión de diagnóstico':'Bandeja de casos',review:get('reviewDetail')?.hidden===false?'Revisión de diagnóstico':'Ingresa el DNI usado al registrar tus triajes para consultar sus estados y respuestas.'};
+ const panels={welcome:home,identity,options:choice,'doctor-login':doctorLogin,doctor:get('doctor'),review};
+ const raw=texts[page],panel=panels[page];if(!raw||!panel)return;
+ const lang=get('language').value==='qu'?'qu':'es',text=translateUiText(raw,lang);
+ if(lang==='qu'&&text===raw)return;
+ const controller=new AbortController();screenVoice=controller;
+ void playVoice(text,lang,{signal:controller.signal}).catch(()=>{if(controller.signal.aborted||screenVoice!==controller)return;const p=document.createElement('p');p.className='helper';p.setAttribute('role','status');p.textContent=translateUiText('La lectura por voz no está disponible. Puedes continuar leyendo o repetir.',lang);panel.append(p);screenVoiceNotice=p;});
+}
+window.triageNarrateScreen=()=>{if(page==='doctor')narrateScreen();};
+get('language').addEventListener('change',()=>{stopScreenVoice();queueMicrotask(narrateScreen);});
+get('speak').addEventListener('change',()=>{if(!get('speak').checked)stopScreenVoice();else narrateScreen();});
+
 let patientIdentity=null;
 let reviewRequestId=0;
 let reviewController=null;
@@ -119,13 +138,14 @@ function syncToChoice(){
  get('choiceSpeak').checked=get('speak').checked;
 }
 function render(next){
+ stopScreenVoice();
  if(next!=='form')window.triageStopGuidedAudio?.();
  if(page==='review'&&next!=='review'||next==='review'&&page!=='review')resetReview();
  if(['doctor','doctor-login'].includes(page)&&!['doctor','doctor-login'].includes(next))closeDoctorSession();
  if(next==='welcome')patientIdentity=null;
   if(next==='welcome')window.triageAutocompleteReset?.();
  if(page==='voice'&&next!=='voice')window.triageVoiceStop?.();
- page=next;document.body.dataset.screen=next;
+ stopScreenVoice();page=next;document.body.dataset.screen=next;
   sincronizarCancelacion(next);
  for(const [el,screen] of [[home,'welcome'],[identity,'identity'],[choice,'options'],[doctorLogin,'doctor-login'],[review,'review']])el.hidden=next!==screen;
  get('globalBack').hidden=next==='welcome'||['identity','options','form','voice'].includes(next);
@@ -137,16 +157,17 @@ function render(next){
  if(next==='options')syncToChoice();
  if(next==='form'&&['p0','p1','p3','p4','p5'].every(id=>get(id).hidden))get('p0').hidden=false;
  window.scrollTo({top:0,behavior:'instant'});
+ if(next==='form')window.triageReadGuidedStep?.();else if(next!=='voice')narrateScreen();
 }
 // PC4: los controles de Inicio comparten el mismo estado con Preferencias y el formulario.
 function syncHomeAccessibility(){
- for(const [homeId,settingId] of [['homeContrast','contrast'],['homeLarge','large']]){
+ for(const [homeId,settingId] of [['homeContrast','contrast'],['homeLarge','large'],['homeSpeak','speak']]){
   const homeControl=get(homeId),setting=get(settingId);
   if(homeControl&&setting)homeControl.checked=setting.checked;
  }
 }
 window.triageSyncHomeAccessibility=syncHomeAccessibility;
-for(const [homeId,settingId] of [['homeContrast','contrast'],['homeLarge','large']]){
+for(const [homeId,settingId] of [['homeContrast','contrast'],['homeLarge','large'],['homeSpeak','speak']]){
  get(homeId).addEventListener('change',()=>{
   const setting=get(settingId);setting.checked=get(homeId).checked;
   setting.dispatchEvent(new Event('change',{bubbles:true}));
@@ -234,12 +255,12 @@ historyExit.onclick=()=>render('welcome');
 // PC4-REGRESAR-UNICO-V1: usar exclusivamente el botón global.
 const historyBody=historyNode('div');historyDetail.append(historyBody);
 let historyDetailSeq=0,historyFocus=null;
-function closeHistoryDetail(){historyDetailSeq++;historyDetail.hidden=true;historyBody.replaceChildren();get('reviewForm').hidden=false;get('reviewList').hidden=false;historyFocus?.focus();historyFocus=null;}
+function closeHistoryDetail(){historyDetailSeq++;historyDetail.hidden=true;historyBody.replaceChildren();get('reviewForm').hidden=false;get('reviewList').hidden=false;historyFocus?.focus();historyFocus=null;if(page==='review')narrateScreen();}
 
 function historyField(dl,label,value){const dd=historyNode('dd',String(value||'No consignado'),'pc4-history-data');if(label==='Fotos adjuntas')dd.dataset.photoUi='1';dl.append(historyNode('dt',label),dd);}
 // PC4-FOTOS-I18N-V1
 async function openPatientHistory(item,dni,controller,requestId,focus){
- const detailId=++historyDetailSeq;historyFocus=focus;get('reviewForm').hidden=true;get('reviewList').hidden=true;historyDetail.hidden=false;historyBody.replaceChildren(historyNode('p','Cargando consulta…'));historyReturn.focus();
+ const detailId=++historyDetailSeq;historyFocus=focus;get('reviewForm').hidden=true;get('reviewList').hidden=true;historyDetail.hidden=false;historyBody.replaceChildren(historyNode('p','Cargando consulta…'));historyReturn.focus();narrateScreen();
  const active=()=>detailId===historyDetailSeq&&requestId===reviewRequestId&&page==='review';
  try{const r=await fetch('/api/cases/by-code?code='+encodeURIComponent(item.code),{signal:controller.signal,cache:'no-store'});const c=await r.json();if(!active())return;if(!r.ok||c.dni!==dni)throw Error('No se pudo recuperar la consulta.');
  const replies=Array.isArray(c.replies)?c.replies:[];const dl=historyNode('dl');

@@ -65,10 +65,15 @@ function updateRegionFromText(s,text){
  return result;
 }
 function regionReply(s){const rest=s.index>=4?summary(s)+(s.lang==='qu'?' ¿Allinchu?':' ¿Es correcta la información?'):(question(s,s.index)||'');return anatomyMessage('ack',s.region,s.lang)+' '+rest;}
-export async function replyTo({session,text,lang,persona,personality,provider='groq',consent=false,region,regionOnly=false}){
+export async function replyTo({session,text,lang,persona,personality,provider='groq',consent=false,region,regionOnly=false,languageOnly=false}){
   let s=sessions.get(session);if(!s)return newSession(lang,persona,personality);
   if(lang==='qu'||lang==='es')s.lang=lang;
   applyPersonality(s,persona,personality);
+  // PC4-VOZ-NATURAL-V44: consultar la pregunta en el idioma nuevo sin consumir el turno.
+  if(languageOnly===true){
+    const message=s.ended?(s.mode==='alarma'?warning[s.lang]:(s.lang==='qu'?'Triajeqa tukusqañam.':'La entrevista ha terminado.')):s.confirmed||s.caseCode?(s.lang==='qu'?'Triajeqa tukusqañam.':'La entrevista ha terminado.'):s.index>=4?(s.lang==='qu'?'¿Allinchu? «Ari» utaq «Mana» niy.':'¿Es correcta la información? Responde sí o no.'):question(s,s.index);
+    return output(s,message,'idioma_actualizado');
+  }
   if(regionOnly===true){
     if(s.ended||s.confirmed||s.caseCode)return output(s,s.lang==='qu'?'Triajeqa tukusqañam.':'La entrevista ha terminado.','region_bloqueada');
     if(region!==''&&!canonicalRegion(region))return output(s,s.lang==='qu'?'Allin kitita akllay.':'Selecciona una región válida.','region_invalida');
@@ -124,7 +129,7 @@ export function confirmedSession(id){const s=sessions.get(id);return s?.confirme
 
 /** Prompt de sistema completo: reglas de seguridad + personalidad graduable (Tarea 1). */
 export function assistantSystemPrompt(personality,lang='es',system=safety){
-  return system+'\n\n'+buildPersonalityPrompt(personality,lang)+(lang==='qu'?'\nResponde exclusivamente en quechua sureño del Cusco (quz), nunca en español, incluso cuando la consulta esté en español. Si no puedes responder en quechua, devuelve exactamente: Ama hina kaychu, qillqayta atinki.':'');
+  return system+'\n\n'+buildPersonalityPrompt(personality,lang)+(lang==='qu'?'\nResponde exclusivamente en quechua sureño del Cusco (quz), nunca en español, incluso cuando la consulta esté en español. Si no puedes responder en quechua, devuelve exactamente: Ama hina kaychu, qillqayta atinki.':'\nResponde exclusivamente en español, incluso si la consulta está en otro idioma.');
 }
 
 export async function askLLM({provider,system=safety,question,slots={},lang='es',personality,persona,mode='rutina'}){

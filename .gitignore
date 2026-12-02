@@ -86,3 +86,7 @@ node_modules/
 .venv/
 __pycache__/
 .respaldo-voz-*/
+
+.pc4-backup-*/
+.env
+__pycache__/

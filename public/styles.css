@@ -848,3 +848,68 @@ body.high :is(.voice-photos,.photo-widget) button.primary:not(:disabled){backgro
 body.high :is(.voice-photos,.photo-widget) button:disabled{background:#292929!important;color:#bcbcbc!important;border-color:#777!important;}
 body.high :is(.voice-photos,.photo-widget,.case-images-section) :is(button,a):focus-visible{outline:3px solid #edb34f!important;outline-offset:3px;}
 /* FIN PC4-FOTOS-CONTRASTE-V43 */
+
+/* PC4-ACCESIBILIDAD-INICIO-V45 */
+/* Solo Inicio: la tercera opcion ocupa ambas columnas. */
+#welcome .home-accessibility > label[for="homeSpeak"] {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 24px minmax(0,1fr) 46px;
+  align-items: center;
+  justify-items: start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 10px 12px;
+  text-align: left;
+  line-height: 1.35;
+  --voice-track: #64748b;
+  --voice-knob: #fff;
+  --voice-active: #08765b;
+}
+#welcome .home-accessibility > label[for="homeSpeak"]::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1;
+  width: 24px;
+  height: 24px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#welcome .home-accessibility > label[for="homeSpeak"] > span {
+  grid-column: 2; grid-row: 1; min-width: 0;
+  white-space: normal; overflow-wrap: anywhere; text-align: left;
+}
+#welcome .home-accessibility > label[for="homeSpeak"] > #homeSpeak[type="checkbox"] {
+  grid-column: 3; grid-row: 1; justify-self: end;
+  appearance: none; -webkit-appearance: none;
+  box-sizing: border-box; width: 46px; height: 26px;
+  min-width: 46px; margin: 0; padding: 0;
+  border: 1px solid var(--voice-track); border-radius: 999px;
+  background: radial-gradient(circle at 12px 50%, var(--voice-knob) 8px, transparent 8.5px), var(--voice-track);
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+#welcome .home-accessibility > label[for="homeSpeak"] > #homeSpeak:checked {
+  border-color: var(--voice-active);
+  background: radial-gradient(circle at calc(100% - 12px) 50%, var(--voice-knob) 8px, transparent 8.5px), var(--voice-active);
+}
+body.high #welcome .home-accessibility > label[for="homeSpeak"] {
+  --voice-track: #858585; --voice-knob: #171717; --voice-active: #ffcf56;
+}
+body.high #welcome .home-accessibility > label[for="homeSpeak"]::before {background: #ffcf56;}
+@media (max-width: 410px) {
+  #welcome .home-accessibility > label[for="homeSpeak"] {gap: 8px; padding: 10px;}
+}
+@media (prefers-reduced-motion: reduce) {
+  #welcome .home-accessibility > label[for="homeSpeak"],
+  #welcome .home-accessibility > label[for="homeSpeak"] > #homeSpeak {transition: none;}
+}
+@media (forced-colors: active) {
+  #welcome .home-accessibility > label[for="homeSpeak"] > #homeSpeak[type="checkbox"] {
+    appearance: auto; -webkit-appearance: checkbox; background: none; border: revert;
+    width: 24px; min-width: 24px; height: 24px; forced-color-adjust: auto;
+  }
+}
+/* FIN PC4-ACCESIBILIDAD-INICIO-V45 */

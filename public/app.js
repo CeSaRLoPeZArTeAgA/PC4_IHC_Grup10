@@ -157,12 +157,21 @@ function guidedVoiceNotice(text=''){
 function msg(s,button=null){
  if(guidedListening||(!userProfile.speak&&!button))return;
  const prior=guidedSpeech;guidedSpeech=null;if(prior){prior.controller.abort();activeControl(prior.button,false);}
- const controller=new AbortController(),lang=voiceLang(),text=guidedText(s,lang);guidedVoiceNotice();
+ const controller=new AbortController(),lang=voiceLang(),text=guidedText(s,lang);guidedVoiceNotice();if(lang==='qu'&&text===s){guidedSpeaking=false;guidedVoiceNotice('La lectura por voz no está disponible. Puedes continuar leyendo o repetir.');syncGuidedControls();return;}
  cancelGuidedHelp();guidedSpeech={controller,button};guidedSpeaking=true;activeControl(button,true);syncGuidedControls();
  void playVoice(text,lang,{signal:controller.signal,rate:userProfile.rhythm==='pausado'?0.88:1}).catch(()=>{if(!controller.signal.aborted)guidedVoiceNotice('La lectura por voz no está disponible. Puedes continuar leyendo o repetir.');}).finally(()=>{if(guidedSpeech?.controller!==controller)return;guidedSpeech=null;guidedSpeaking=false;activeControl(button,false);syncGuidedControls();armGuidedHelp();if(userProfile.speak&&step===3&&question+1<questions.length&&s===questions[question][0])void prefetchVoice(guidedText(questions[question+1][0],lang),lang);});
 }
-$('language').addEventListener('change',stopGuidedAudio);
-$('speak').addEventListener('change',()=>{if(!$('speak').checked)stopGuidedAudio();});
+// PC4-VOZ-NATURAL-V44: conservar la pregunta y el texto escrito al cambiar idioma.
+let guidedSimple=false;
+function guidedQuestionText(){return questions[question][guidedSimple?1:0];}
+function readGuidedStep(){
+ if(document.body.dataset.screen!=='form'||$('patient').hidden)return;
+ const phrase={0:'Comenzar el pre-triaje',1:'Puedes tocar o escribir dónde sientes la molestia.',2:'Si tienes un golpe, herida, hinchazón o mancha en la piel, puedes tomarle una foto para que el personal de salud la vea. Puedes adjuntar hasta 3 fotos.',4:'Revisa únicamente los datos que confirmaste. La IA no emite un diagnóstico.',5:'Triaje registrado correctamente. En espera de respuesta del personal de salud.'}[step];
+ if(step===3)msg(guidedQuestionText());else if(phrase)msg(phrase);
+}
+window.triageReadGuidedStep=readGuidedStep;
+$('language').addEventListener('change',()=>{stopGuidedAudio();queueMicrotask(()=>{if(document.body.dataset.screen==='form'){if(step===3){$('questionLabel').textContent=guidedQuestionText();pc4Consent.hidden=voiceLang()==='qu';}readGuidedStep();}});});
+$('speak').addEventListener('change',()=>{if(!$('speak').checked)stopGuidedAudio();else readGuidedStep();});
 
 function recordCorrection(reason){
   userProfile.errorCount=(userProfile.errorCount||0)+1;
@@ -190,6 +199,7 @@ $('actLargeText').onclick=()=>{
 };
 $('actSimplify').onclick=()=>{
   if(step===3){
+    guidedSimple=true;
     $('questionLabel').textContent=questions[question][1];
     msg(questions[question][1],$('simplify'));
   }
@@ -214,6 +224,7 @@ function show(n){
   if(n===2){$('photoSlot').append($('photoWidget'));renderPhotos();}
   if(n===4)renderReview();
   syncGuidedControls();
+  if(n!==3)readGuidedStep();
 }
 function showTab(which){for(const id of ['patient','doctor']){$(id).hidden=id!==which;$(id+'Tab').classList.toggle('active',id===which)}if(which==='doctor')loadRooms()}
 function patientTab(active){showTab(active?'patient':'doctor')}
@@ -265,7 +276,7 @@ function dictate(target,button){
 document.querySelectorAll('[data-saytarget]').forEach(b=>b.onclick=()=>dictate($(b.dataset.saytarget),b));
 $('answer').addEventListener('input',()=>{syncGuidedControls();armGuidedHelp();});
 syncGuidedControls();
-$('begin').onclick=()=>{const patient=window.triagePatientIdentity?.();if(!patient){alert('Primero registra tu DNI y nombre.');window.triageNavigate?.('identity');return;}session.alias=patient.nombre.slice(0,35);session.dni=patient.dni;session.nombre=patient.nombre;show(1);msg('Puedes tocar o escribir dónde sientes la molestia.')};
+$('begin').onclick=()=>{const patient=window.triagePatientIdentity?.();if(!patient){alert('Primero registra tu DNI y nombre.');window.triageNavigate?.('identity');return;}session.alias=patient.nombre.slice(0,35);session.dni=patient.dni;session.nombre=patient.nombre;show(1)};
 $('zoneNext').onclick=()=>{
   if($('zoneNext').disabled)return;
   session.region=$('region').value.trim().slice(0,90);
@@ -391,6 +402,7 @@ document.querySelectorAll('[data-back]').forEach(b=>{
 });
 
 function renderQuestion(){
+  guidedSimple=false;
   stopGuidedAudio();
   clearTimeout(questionTimer);
   $('questionCount').textContent='Pregunta '+(question+1)+' de '+questions.length;
@@ -441,8 +453,9 @@ $('qBack').onclick=()=>{
 };
 
 $('dictate').onclick=()=>dictate($('answer'),$('dictate'));
-$('repeat').onclick=()=>msg($('questionLabel').textContent,$('repeat'));
+$('repeat').onclick=()=>msg(guidedQuestionText(),$('repeat'));
 $('simplify').onclick=()=>{
+  guidedSimple=true;
   $('questionLabel').textContent=questions[question][1];
   msg(questions[question][1],$('simplify'));
   $('simplify')?.classList.remove('highlight-pulse');
@@ -558,7 +571,7 @@ function doctorGoBoard({refresh=true}={}){
  doctorLoadSeq++;
  doctorCase=null;
  window.currentDoctorCase=null;
- $('doctorDetail').hidden=true;
+ $('doctorDetail').hidden=true;window.triageNarrateScreen?.();
  $('doctorBoard').hidden=false;
  $('caseView').hidden=true;
  $('doctorErr').textContent='';
@@ -594,7 +607,7 @@ function docRender(c){
  window.currentDoctorCase=c;
  const attended=(c.replies||[]).length>0;
  $('doctorBoard').hidden=true;
- $('doctorDetail').hidden=false;
+ $('doctorDetail').hidden=false;window.triageNarrateScreen?.();
  $('caseView').hidden=false;
  $('doctorErr').textContent='';
  $('caseTitle').textContent='Caso SALA-'+c.code+' · '+(c.nombre||c.alias||'Paciente').toLocaleUpperCase('es-PE');

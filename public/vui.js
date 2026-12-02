@@ -26,7 +26,7 @@ el('persona').addEventListener('change',e=>{if(e.isTrusted&&PERSONALITY_PRESETS[
 window.triagePersonality=()=>personaPanel.get();
 window.triageSetPersonality=(p,preset)=>{personaPanel.set(normalizePersonality(p,preset),{silent:true});el('persona').value=personaPanel.get().preset};
 function personalityPayload(){const {personality,preset}=personaPanel.get();return {persona:preset,personality}}
-let voiceRequest=0,voicePending=false,voicePreferred=true,sessionGeneration=0,transcriptionController=null;
+let voiceRequest=0,voicePending=false,voicePreferred=true,sessionGeneration=0,transcriptionController=null;let languageSwitch=0,languageChanging=false;
 let session='',slots={},busy=false,voiceEnabled=false,micStream=null,ctx=null,recorder=null,monitor=null,source=null,playing=null;
 const messages=el('vuiMessages');
 // Avatar fotográfico: animación activada durante la reproducción real de la voz.
@@ -63,7 +63,7 @@ regionOptions.append(regionOther,regionClear);anatomy.append(regionOptions);
 const regionSuggestions=document.createElement('div');regionSuggestions.className='voice-region-suggestions';regionSuggestions.hidden=true;anatomy.append(regionSuggestions);
 const regionHelp=document.createElement('p');regionHelp.className='helper voice-region-help';regionHelp.setAttribute('aria-live','polite');anatomy.append(regionHelp);
 regionOther.onclick=()=>requestRegion('Otra zona');regionClear.onclick=()=>requestRegion('');
-const regionAvailable=()=>!!session&&!busy&&!interviewEnded;
+const regionAvailable=()=>!!session&&!busy&&!interviewEnded&&!languageChanging;
 function syncAnatomy(){
  const enabled=regionAvailable();
  for(const node of voiceBody.querySelectorAll('[data-zone]'))node.setAttribute('aria-disabled',String(!enabled));
@@ -136,21 +136,21 @@ async function start(){
   voiceReceipt.hidden=true;disableVoiceAfterReply=false;
   resetAnatomy();
   voicePhotos.hidden=true;window.triagePhotos?.reset();
-  try{const data=await post('/api/assistant/start',{lang:lang(),...personalityPayload(),patient:window.triagePatientIdentity?.()});if(generation!==sessionGeneration)return;renderResult(data);showVoicePhotos();syncMic();el('vuiSend').disabled=false;await speak(data.reply)}
+  try{const data=await post('/api/assistant/start',{lang:lang(),...personalityPayload(),patient:window.triagePatientIdentity?.()});if(generation!==sessionGeneration)return;renderResult(data);showVoicePhotos();syncMic();el('vuiSend').disabled=false;await speak(data.reply,data.lang)}
   catch(e){status('Error');notice(e.message)}finally{busy=false;syncAnatomy();if(voiceEnabled&&session)listen()}
 }
 async function send(value,options={}){
   const regionOnly=options.regionOnly===true,zone=options.region;
   const text=regionOnly?anatomyMessage('selected',zone,lang()):String(value||'').trim();
-  if(!text||busy||!session||(regionOnly&&interviewEnded))return;
+  if(!text||busy||languageChanging||!session||(regionOnly&&interviewEnded))return;
   const generation=sessionGeneration;busy=true;stopRecording();syncAnatomy();el('vuiSend').disabled=true;append('patient',text);if(!regionOnly)el('vuiInput').value='';status('Procesando');
-  try{const data=await post('/api/assistant/reply',{session,text:regionOnly?'':text,lang:lang(),...personalityPayload(),provider:lang()==='qu'?'gemini':el('vuiProvider').value,consent:true,...(regionOnly?{regionOnly:true,region:zone}:{}),...(!regionOnly&&lastIndex>=4?{images:window.triagePhotos?.list()||[]}:{})});if(generation!==sessionGeneration)return;renderResult(data);await speak(data.reply);if(disableVoiceAfterReply){disableVoice();disableVoiceAfterReply=false}}
+  try{const data=await post('/api/assistant/reply',{session,text:regionOnly?'':text,lang:lang(),...personalityPayload(),provider:lang()==='qu'?'gemini':el('vuiProvider').value,consent:true,...(regionOnly?{regionOnly:true,region:zone}:{}),...(!regionOnly&&lastIndex>=4?{images:window.triagePhotos?.list()||[]}:{})});if(generation!==sessionGeneration)return;renderResult(data);await speak(data.reply,data.lang);if(disableVoiceAfterReply){disableVoice();disableVoiceAfterReply=false}}
   catch(e){notice(e.message);status('Error')}
   finally{busy=false;syncAnatomy();el('vuiSend').disabled=!session;if(voiceEnabled&&session)listen()}
 }
-async function speak(text){
- if(!voiceEnabled&&!el('speak').checked)return;
- status('Respondiendo por voz');const controller=new AbortController();playing=controller;const language=lang();
+async function speak(text,language=lang(),force=false){
+ if(language!==lang()||(!force&&!voiceEnabled&&!el('speak').checked))return;
+ status('Respondiendo por voz');const controller=new AbortController();playing=controller;
  try{await playVoice(text,language,{signal:controller.signal,onPlaying:()=>setAvatarState('speaking'),rate:speechRate()});}
  catch{if(!controller.signal.aborted)notice('La lectura por voz no está disponible. Puedes continuar leyendo o repetir.');}
  finally{if(playing===controller)playing=null;setAvatarState('idle');}
@@ -161,7 +161,7 @@ function stopRecording(){
   try{source?.disconnect()}catch{}source=null;
 }
 async function enableVoice(){
-  if(voiceEnabled||voicePending)return;const request=++voiceRequest;voicePending=true;syncMic();
+  if(voiceEnabled||voicePending||languageChanging)return;const request=++voiceRequest;voicePending=true;syncMic();
   try{
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Este navegador no permite capturar audio.');
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});if(request!==voiceRequest){stream.getTracks().forEach(t=>t.stop());return;}micStream=stream;
@@ -172,7 +172,7 @@ async function enableVoice(){
 }
 function disableVoice(){voiceRequest++;transcriptionController?.abort();transcriptionController=null;voicePending=false;voiceEnabled=false;stopRecording();playing?.abort();playing=null;micStream?.getTracks().forEach(t=>t.stop());micStream=null;ctx?.close();ctx=null;syncMic();status('Modo texto');setAvatarState('idle')}
 async function listen(){
- if(!voiceEnabled||!session||busy||!micStream||recorder?.state==='recording')return;
+ if(!voiceEnabled||!session||busy||languageChanging||!micStream||recorder?.state==='recording')return;
  const mime=audioMime();const generation=voiceRequest,language=lang();
  const parts=[];let heard=false,silentSince=0,started=performance.now();const silenceMs=guidedSilenceMs(personaPanel.get().personality.paciencia>=7?'pausado':'normal');
  recorder=new MediaRecorder(micStream,{...(mime?{mimeType:mime}:{}),audioBitsPerSecond:48000});
@@ -209,12 +209,12 @@ el('vuiSend').onclick=()=>send(el('vuiInput').value);
 el('vuiInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send(el('vuiInput').value)}});
 el('vuiMic').onclick=()=>{voicePreferred=!voiceEnabled;if(voiceEnabled)disableVoice();else enableVoice()};
 window.triageVoiceEnter=()=>{voicePreferred=true;syncMic();enableVoice()};
-window.triageVoiceStop=()=>{sessionGeneration++;disableVoice()};
+window.triageVoiceStop=()=>{sessionGeneration++;languageChanging=false;disableVoice();el('vuiStart').disabled=false;};
 // PC4-REINICIO-VOZ-POR-CANCELACION
 // Se bloquea la cancelación durante solicitudes pendientes para no interrumpir un guardado.
 window.triageVoiceCanCancel=()=>!busy&&voiceReceipt.hidden;
 window.triageVoiceReset=()=>{
- sessionGeneration++;disableVoice();
+ sessionGeneration++;languageChanging=false;disableVoice();el('vuiStart').disabled=false;
  session='';slots={};disableVoiceAfterReply=false;
  resetAnatomy();voiceFinish.hidden=true;voiceReceipt.hidden=true;
  voicePhotos.hidden=true;window.triagePhotos?.reset();lastIndex=0;
@@ -226,4 +226,25 @@ window.triageVoiceReset=()=>{
  status('Sin iniciar');
 };
 
-el('language').addEventListener('change',()=>{sessionGeneration++;disableVoice();session='';resetAnatomy();el('vuiStart').textContent='Iniciar en '+(lang()==='qu'?'quechua':'español');el('vuiSend').disabled=true;el('vuiMic').disabled=true;notice(lang()==='qu'?'Quechua sureño experimental: requiere Gemini para audio. Texto y respuestas asistidas disponibles; comprueba toda transcripción.':'Español: reconocimiento y síntesis de voz desde el servidor, o entrada por texto.');});
+// PC4-VOZ-NATURAL-V44: cambio de idioma sin perder las respuestas registradas.
+el('language').addEventListener('change',()=>{
+ const token=++languageSwitch,language=lang(),active=document.body.dataset.screen==='voice',resume=active&&voicePreferred;
+ languageChanging=active;disableVoice();
+ el('vuiStart').textContent='Iniciar en '+(language==='qu'?'quechua':'español');
+ notice(language==='qu'?'Quechua sureño experimental: requiere Gemini para audio. Texto y respuestas asistidas disponibles; comprueba toda transcripción.':'Español: reconocimiento y síntesis de voz desde el servidor, o entrada por texto.');
+ if(!active){session='';resetAnatomy();el('vuiSend').disabled=true;el('vuiMic').disabled=true;return;}
+ const generation=sessionGeneration;
+ el('vuiSend').disabled=true;el('vuiMic').disabled=true;el('vuiStart').disabled=true;
+ const current=()=>token===languageSwitch&&generation===sessionGeneration&&document.body.dataset.screen==='voice'&&language===lang();
+ void (async()=>{
+  while(busy&&current())await new Promise(resolve=>setTimeout(resolve,50));
+  if(!current())return;
+  if(!session){languageChanging=false;el('vuiStart').disabled=false;syncMic();if(resume)await enableVoice();return;}
+  busy=true;syncAnatomy();
+  try{const data=await post('/api/assistant/reply',{session,text:'',lang:language,languageOnly:true,...personalityPayload()});if(!current())return;
+   if(data.session!==session)throw Error('La sesión anterior ya no está disponible. Inicia una nueva entrevista.');
+   if(!voiceReceipt.hidden){append('assistant',data.reply);}else renderResult(data);
+   await speak(data.reply,language,resume);
+  }catch(e){if(current())notice(e.message);}finally{busy=false;if(current()){languageChanging=false;syncAnatomy();el('vuiStart').disabled=false;el('vuiSend').disabled=!session;syncMic();if(resume&&!interviewEnded&&voiceReceipt.hidden)await enableVoice();}}
+ })();
+});
