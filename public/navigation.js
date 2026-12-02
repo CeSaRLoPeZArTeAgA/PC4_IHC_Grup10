@@ -236,7 +236,8 @@ const historyBody=historyNode('div');historyDetail.append(historyBody);
 let historyDetailSeq=0,historyFocus=null;
 function closeHistoryDetail(){historyDetailSeq++;historyDetail.hidden=true;historyBody.replaceChildren();get('reviewForm').hidden=false;get('reviewList').hidden=false;historyFocus?.focus();historyFocus=null;}
 
-function historyField(dl,label,value){dl.append(historyNode('dt',label),historyNode('dd',String(value||'No consignado'),'pc4-history-data'));}
+function historyField(dl,label,value){const dd=historyNode('dd',String(value||'No consignado'),'pc4-history-data');if(label==='Fotos adjuntas')dd.dataset.photoUi='1';dl.append(historyNode('dt',label),dd);}
+// PC4-FOTOS-I18N-V1
 async function openPatientHistory(item,dni,controller,requestId,focus){
  const detailId=++historyDetailSeq;historyFocus=focus;get('reviewForm').hidden=true;get('reviewList').hidden=true;historyDetail.hidden=false;historyBody.replaceChildren(historyNode('p','Cargando consulta…'));historyReturn.focus();
  const active=()=>detailId===historyDetailSeq&&requestId===reviewRequestId&&page==='review';
