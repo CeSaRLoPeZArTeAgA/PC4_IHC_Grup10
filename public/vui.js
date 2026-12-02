@@ -1,4 +1,6 @@
 import {startLiveCapture} from './voice-live.js';
+// PC4-ANATOMIA-V42
+import {canonicalRegion,regionName,anatomyMessage} from './voice-anatomy.js';
 import {audioMime,transcribeBlob,liveOrRest,playVoice,voiceErrorMessage,guidedSilenceMs} from './voice-client.js';
 // Voz continua por turnos: VAD en navegador, transcripción servidor, intents/LLM y TTS.
 // Una única PWA y un único servidor HTTP. No hay transcripción de micrófono persistente.
@@ -52,29 +54,71 @@ anatomy.innerHTML='<h3>¿Dónde sientes la molestia?</h3><p>Al mencionarla, la m
 voiceLayout.append(anatomy);
 const voiceBody=anatomy.querySelector('#voiceBodyMap');
 const drawings={front:el('frontView')?.querySelector('svg')?.cloneNode(true),back:el('backView')?.querySelector('svg')?.cloneNode(true)};
-let bodyView='front';
-function normalize(text){return String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
-function zoneFromSpeech(text){
- const t=normalize(text);
- const patterns=[['Cabeza',/cabeza|frente|umay|uma nanay/],['Tórax',/pecho|torax|sunqu/],['Abdomen',/abdomen|vientre|barriga|estomago|wiksa|wiksay/],['Espalda alta',/espalda|wasa/],['Nuca',/nuca|cuello|kunka/],['Brazo derecho',/brazo derecho|maki paña/],['Brazo izquierdo',/brazo izquierdo|maki lluq/],['Pierna derecha',/pierna derecha|chaki paña/],['Pierna izquierda',/pierna izquierda|chaki lluq/]];
- return patterns.find(([,p])=>p.test(t))?.[0]||'';
+let bodyView='front', regionCandidates=[], interviewEnded=false;
+const regionLabel=anatomy.querySelector('#voiceRegionLabel');
+const regionOptions=document.createElement('div');regionOptions.className='voice-region-options';
+const regionOther=document.createElement('button');regionOther.type='button';regionOther.textContent='Otra zona';
+const regionClear=document.createElement('button');regionClear.type='button';regionClear.textContent='Quitar selección';
+regionOptions.append(regionOther,regionClear);anatomy.append(regionOptions);
+const regionSuggestions=document.createElement('div');regionSuggestions.className='voice-region-suggestions';regionSuggestions.hidden=true;anatomy.append(regionSuggestions);
+const regionHelp=document.createElement('p');regionHelp.className='helper voice-region-help';regionHelp.setAttribute('aria-live','polite');anatomy.append(regionHelp);
+regionOther.onclick=()=>requestRegion('Otra zona');regionClear.onclick=()=>requestRegion('');
+const regionAvailable=()=>!!session&&!busy&&!interviewEnded;
+function syncAnatomy(){
+ const enabled=regionAvailable();
+ for(const node of voiceBody.querySelectorAll('[data-zone]'))node.setAttribute('aria-disabled',String(!enabled));
+ regionOther.disabled=!enabled;regionClear.disabled=!enabled||!voiceRegion;
+ regionSuggestions.querySelectorAll('button').forEach(b=>b.disabled=!enabled);
+ const text=interviewEnded?'La entrevista ha terminado.':!session?'Inicia la entrevista para seleccionar la zona.':busy?'Espera a que termine el turno.':'Tocar la silueta registra la región sin responder la pregunta actual.';
+ if(regionHelp.dataset.message!==text){regionHelp.dataset.message=text;regionHelp.textContent=text;}
+}
+function localizeShape(node){
+ const language=lang(),zone=node.dataset.zone;
+ node.setAttribute('aria-label',regionName(zone,language)||zone);
+ if(language!=='qu')return;
+ const short={'Cabeza':['Uma'],'Tórax':['Qhasqu'],'Abdomen':['Wiksa'],'Nuca':['Kunka','qhipa'],'Espalda alta':['Wasa','hanan'],'Espalda baja (lumbar)':['Wasa','uran'],'Glúteos':['Siki'],'Brazo izquierdo':['Ll. maki'],'Brazo derecho':['P. maki'],'Pierna izquierda':['Ll.'],'Pierna derecha':['P.']};
+ node.querySelectorAll('text').forEach((t,i)=>{t.textContent=short[zone]?.[i]||''});
 }
 function paintBody(){
+ const focused=document.activeElement?.dataset?.zone;
  voiceBody.replaceChildren();const draw=drawings[bodyView]?.cloneNode(true);if(!draw)return;
- draw.setAttribute('role','group');draw.setAttribute('aria-label',bodyView==='front'?'Silueta frontal':'Silueta posterior');
+ draw.setAttribute('role','group');draw.setAttribute('aria-label',lang()==='qu'?(bodyView==='front'?'Kurpupa ñawpaqnin':'Kurpupa wasan'):(bodyView==='front'?'Silueta frontal':'Silueta posterior'));
  draw.querySelectorAll('[data-zone]').forEach(zone=>{
   const selected=zone.dataset.zone===voiceRegion;
-  zone.classList.toggle('voice-zone-selected',selected);
-  zone.onclick=()=>selectRegion(zone.dataset.zone);
-  zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectRegion(zone.dataset.zone)}};
+  zone.classList.toggle('voice-zone-selected',selected);zone.setAttribute('aria-pressed',String(selected));localizeShape(zone);
+  zone.onclick=()=>requestRegion(zone.dataset.zone);
+  zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();requestRegion(zone.dataset.zone)}};
  });
- voiceBody.append(draw);anatomy.querySelector('#voiceRegionLabel').textContent=voiceRegion?'Zona marcada: '+voiceRegion:'Zona sin indicar';
- anatomy.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===bodyView));
+ voiceBody.append(draw);
+ regionLabel.textContent=anatomyMessage('marked',voiceRegion,lang());
+ anatomy.querySelectorAll('[data-view]').forEach(b=>{const active=b.dataset.view===bodyView;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+ regionOther.setAttribute('aria-pressed',String(voiceRegion==='Otra zona'));
+ regionSuggestions.replaceChildren();regionSuggestions.hidden=interviewEnded||!regionCandidates.length;
+ if(!regionSuggestions.hidden){
+  const hint=document.createElement('p');hint.textContent='Zonas mencionadas. Si corresponde, selecciona la región principal:';regionSuggestions.append(hint);
+  for(const candidate of regionCandidates){const button=document.createElement('button');button.type='button';button.textContent=regionName(candidate,lang());button.onclick=()=>requestRegion(candidate);regionSuggestions.append(button);}
+ }
+ syncAnatomy();
+ if(focused)Array.from(draw.querySelectorAll('[data-zone]')).find(n=>n.dataset.zone===focused)?.focus({preventScroll:true});
 }
-function selectRegion(zone){voiceRegion=zone;bodyView=/Espalda|Nuca|Glúteo/.test(zone)?'back':'front';paintBody()}
+function resetAnatomy(){voiceRegion='';regionCandidates=[];interviewEnded=false;bodyView='front';paintBody();}
+function applyAnatomyState(data){
+ const next=canonicalRegion(data.region);const changed=voiceRegion!==next;
+ voiceRegion=next;regionCandidates=Array.isArray(data.regionCandidates)?[...new Set(data.regionCandidates.map(canonicalRegion).filter(z=>z&&z!==next))]:[];
+ interviewEnded=Boolean(data.ended||data.caseCode);
+ if(changed&&next)bodyView=/Espalda|Nuca|Glúteo/.test(next)?'back':'front';
+ paintBody();
+}
+function requestRegion(zone){
+ if(!regionAvailable()){syncAnatomy();return;}
+ if(zone!==''&&!canonicalRegion(zone))return;
+ if(zone===voiceRegion)return;
+ // Es un turno anatómico separado: el borrador de respuesta permanece intacto.
+ void send('',{regionOnly:true,region:zone});
+}
 anatomy.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{bodyView=b.dataset.view;paintBody()});
-window.triageVoiceVisualUpdate=updated=>{if(!voiceRegion){const candidate=zoneFromSpeech(updated?.motivo);if(candidate)selectRegion(candidate)}};
 paintBody();
+
 // La silueta se mantiene dentro del flujo de voz, sin saltos al formulario.
 document.body.classList.add('form-hidden');
 function status(s){el('vuiStatus').textContent=s;if(s==='Escuchando')setAvatarState('listening');else if(['Procesando','Transcribiendo','Iniciando'].includes(s))setAvatarState('thinking');else if(s!=='Respondiendo por voz')setAvatarState('idle')}
@@ -84,23 +128,25 @@ async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'c
 function append(role,text){messages.querySelector('.vui-empty')?.remove();const div=document.createElement('div');div.className='vui-bubble '+(role==='patient'?'from-patient':'from-assistant');const small=document.createElement('small');small.textContent=role==='patient'?'Tú':'TriageVoz';const p=document.createElement('p');p.textContent=text;div.append(small,p);messages.append(div);messages.scrollTop=messages.scrollHeight}
 function lang(){return el('language').value==='qu'?'qu':'es'}
 function speechRate(){const p=personaPanel.get().personality.paciencia;return p>=7?0.89:p>=4?0.97:1.07}
-function renderResult(data){session=data.session;slots=data.slots||{};lastIndex=Number(data.index)||0;window.triageVoiceVisualUpdate(slots);append('assistant',data.reply);el('vuiProgress').textContent=`Pregunta ${Math.min(data.index+1,4)} de 4 · ${data.mode}`;voiceFinish.hidden=!data.caseCode;if(data.caseCode){voiceReceipt.hidden=false;window.triageSyncPatientCancel?.();voiceReceipt.replaceChildren();const label=document.createElement('p');label.textContent='Caso registrado. Guarda este código para consultar la respuesta médica:';const strong=document.createElement('strong');strong.textContent=data.caseCode;const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar código';copy.onclick=()=>navigator.clipboard?.writeText(data.caseCode);const review=document.createElement('button');review.type='button';review.textContent='Consultar mi caso';review.onclick=()=>window.triageNavigate?.('review',data.caseCode);voiceReceipt.append(label,strong,copy,review);voicePhotos.hidden=true;window.triagePhotos?.reset();if(data.imageCount){const photos=document.createElement('p');photos.textContent='Fotos enviadas con el caso: '+data.imageCount+'.';label.after(photos);}notice('Tu entrevista fue confirmada y guardada. La IA te comunica el código en voz si está activada.');disableVoiceAfterReply=true;}else if(data.route==='confirmacion')notice('No se pudo verificar el registro; intenta nuevamente.');if(data.ended){disableVoiceAfterReply=true;status('Entrevista detenida')}else status('Esperando respuesta')}
+function renderResult(data){session=data.session;slots=data.slots||{};lastIndex=Number(data.index)||0;applyAnatomyState(data);append('assistant',data.reply);el('vuiProgress').textContent=`Pregunta ${Math.min(data.index+1,4)} de 4 · ${data.mode}`;voiceFinish.hidden=!data.caseCode;if(data.caseCode){voiceReceipt.hidden=false;window.triageSyncPatientCancel?.();voiceReceipt.replaceChildren();const label=document.createElement('p');label.textContent='Caso registrado. Guarda este código para consultar la respuesta médica:';const strong=document.createElement('strong');strong.textContent=data.caseCode;const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar código';copy.onclick=()=>navigator.clipboard?.writeText(data.caseCode);const review=document.createElement('button');review.type='button';review.textContent='Consultar mi caso';review.onclick=()=>window.triageNavigate?.('review',data.caseCode);voiceReceipt.append(label,strong,copy,review);voicePhotos.hidden=true;window.triagePhotos?.reset();if(data.imageCount){const photos=document.createElement('p');photos.textContent='Fotos enviadas con el caso: '+data.imageCount+'.';label.after(photos);}notice('Tu entrevista fue confirmada y guardada. La IA te comunica el código en voz si está activada.');disableVoiceAfterReply=true;}else if(data.route==='confirmacion')notice('No se pudo verificar el registro; intenta nuevamente.');if(data.ended){disableVoiceAfterReply=true;status('Entrevista detenida')}else status('Esperando respuesta')}
 let disableVoiceAfterReply=false;
 async function start(){
   if(busy)return;const generation=++sessionGeneration;busy=true;status('Iniciando');messages.replaceChildren();
   voiceFinish.hidden=true;
   voiceReceipt.hidden=true;disableVoiceAfterReply=false;
-  voiceRegion='';paintBody();
+  resetAnatomy();
   voicePhotos.hidden=true;window.triagePhotos?.reset();
   try{const data=await post('/api/assistant/start',{lang:lang(),...personalityPayload(),patient:window.triagePatientIdentity?.()});if(generation!==sessionGeneration)return;renderResult(data);showVoicePhotos();syncMic();el('vuiSend').disabled=false;await speak(data.reply)}
-  catch(e){status('Error');notice(e.message)}finally{busy=false;if(voiceEnabled&&session)listen()}
+  catch(e){status('Error');notice(e.message)}finally{busy=false;syncAnatomy();if(voiceEnabled&&session)listen()}
 }
-async function send(value){
-  const text=String(value||'').trim();if(!text||busy||!session)return;
-  const generation=sessionGeneration;busy=true;stopRecording();el('vuiSend').disabled=true;append('patient',text);el('vuiInput').value='';status('Procesando');
-  try{const data=await post('/api/assistant/reply',{session,text,lang:lang(),...personalityPayload(),provider:lang()==='qu'?'gemini':el('vuiProvider').value,consent:true,region:voiceRegion,...(lastIndex>=4?{images:window.triagePhotos?.list()||[]}:{})});if(generation!==sessionGeneration)return;renderResult(data);await speak(data.reply);if(disableVoiceAfterReply){disableVoice();disableVoiceAfterReply=false}}
+async function send(value,options={}){
+  const regionOnly=options.regionOnly===true,zone=options.region;
+  const text=regionOnly?anatomyMessage('selected',zone,lang()):String(value||'').trim();
+  if(!text||busy||!session||(regionOnly&&interviewEnded))return;
+  const generation=sessionGeneration;busy=true;stopRecording();syncAnatomy();el('vuiSend').disabled=true;append('patient',text);if(!regionOnly)el('vuiInput').value='';status('Procesando');
+  try{const data=await post('/api/assistant/reply',{session,text:regionOnly?'':text,lang:lang(),...personalityPayload(),provider:lang()==='qu'?'gemini':el('vuiProvider').value,consent:true,...(regionOnly?{regionOnly:true,region:zone}:{}),...(!regionOnly&&lastIndex>=4?{images:window.triagePhotos?.list()||[]}:{})});if(generation!==sessionGeneration)return;renderResult(data);await speak(data.reply);if(disableVoiceAfterReply){disableVoice();disableVoiceAfterReply=false}}
   catch(e){notice(e.message);status('Error')}
-  finally{busy=false;el('vuiSend').disabled=false;if(voiceEnabled)listen()}
+  finally{busy=false;syncAnatomy();el('vuiSend').disabled=!session;if(voiceEnabled&&session)listen()}
 }
 async function speak(text){
  if(!voiceEnabled&&!el('speak').checked)return;
@@ -136,15 +182,15 @@ async function listen(){
  current.onstop=async()=>{
    if(busy){live.cancel();return;} // Un envío por texto nunca reenvía una grabación anterior.
    if(generation!==voiceRequest||!voiceEnabled||!heard||!parts.length){live.cancel();if(voiceEnabled&&!busy)setTimeout(listen,300);return}
-   status('Transcribiendo');busy=true;const stoppedAt=performance.now();
+   status('Transcribiendo');busy=true;syncAnatomy();const stoppedAt=performance.now();
    try{
      const blob=new Blob(parts,{type:current.mimeType||'audio/webm'});
      const controller=new AbortController();transcriptionController=controller;const data=await liveOrRest(live,blob,language,controller.signal,transcribeBlob);if(transcriptionController===controller)transcriptionController=null;
-     if(generation!==voiceRequest||language!==lang()){busy=false;return;}
+     if(generation!==voiceRequest||language!==lang()){busy=false;syncAnatomy();return;}
      if(data.error)throw Error(data.error);
      if(!data.text?.trim())throw Error('No se reconocieron palabras.');
      console.info('[voice:latency]',{lang:language,transport:data.transport||'rest',silenceMs,afterStopMs:Math.round(performance.now()-stoppedAt)});el('vuiInput').value=data.text;
-   }catch(e){if(generation!==voiceRequest){busy=false;return;}disableVoice();notice(voiceErrorMessage(e));status('Puedes escribir');busy=false;return}
+   }catch(e){if(generation!==voiceRequest){busy=false;syncAnatomy();return;}disableVoice();notice(voiceErrorMessage(e));status('Puedes escribir');busy=false;syncAnatomy();return}
    busy=false;send(el('vuiInput').value);
  };
  current.start(100);status('Escuchando');
@@ -169,8 +215,8 @@ window.triageVoiceStop=()=>{sessionGeneration++;disableVoice()};
 window.triageVoiceCanCancel=()=>!busy&&voiceReceipt.hidden;
 window.triageVoiceReset=()=>{
  sessionGeneration++;disableVoice();
- session='';slots={};voiceRegion='';disableVoiceAfterReply=false;
- paintBody();voiceFinish.hidden=true;voiceReceipt.hidden=true;
+ session='';slots={};disableVoiceAfterReply=false;
+ resetAnatomy();voiceFinish.hidden=true;voiceReceipt.hidden=true;
  voicePhotos.hidden=true;window.triagePhotos?.reset();lastIndex=0;
  el('vuiInput').value='';el('vuiProgress').textContent='';
  el('vuiSend').disabled=true;el('vuiMic').disabled=true;
@@ -180,4 +226,4 @@ window.triageVoiceReset=()=>{
  status('Sin iniciar');
 };
 
-el('language').addEventListener('change',()=>{sessionGeneration++;disableVoice();session='';el('vuiStart').textContent='Iniciar en '+(lang()==='qu'?'quechua':'español');el('vuiSend').disabled=true;el('vuiMic').disabled=true;notice(lang()==='qu'?'Quechua sureño experimental: requiere Gemini para audio. Texto y respuestas asistidas disponibles; comprueba toda transcripción.':'Español: reconocimiento y síntesis de voz desde el servidor, o entrada por texto.');});
+el('language').addEventListener('change',()=>{sessionGeneration++;disableVoice();session='';resetAnatomy();el('vuiStart').textContent='Iniciar en '+(lang()==='qu'?'quechua':'español');el('vuiSend').disabled=true;el('vuiMic').disabled=true;notice(lang()==='qu'?'Quechua sureño experimental: requiere Gemini para audio. Texto y respuestas asistidas disponibles; comprueba toda transcripción.':'Español: reconocimiento y síntesis de voz desde el servidor, o entrada por texto.');});

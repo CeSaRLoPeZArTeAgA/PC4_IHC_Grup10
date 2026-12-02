@@ -3,6 +3,8 @@
 // Tarea 1 (Lec-LAB 11): la personalidad graduable de seis ejes define el estilo de cada turno,
 // tanto en las frases locales (sin clave de API) como en el prompt enviado al LLM.
 import crypto from 'node:crypto';
+// PC4-ANATOMIA-V42
+import {canonicalRegion,regionName,detectAnatomy,resolveAnatomy,anatomyMessage,anatomyConflict} from './public/voice-anatomy.js';
 import {normalizePersonality,presetKey,matchPreset,buildPersonalityPrompt,localGreeting,localQuestion,localTurn} from './public/personality.js';
 
 const sessions=new Map();
@@ -30,14 +32,14 @@ const question=(s,i)=>s.lang==='qu'?questionsQu[i]:localQuestion(s.personality,i
 
 export function newSession(lang='es',persona,personality,patient=null){
   const id=crypto.randomUUID();
-  const s={id,lang:lang==='qu'?'qu':'es',persona:presetKey(persona),personality:null,slots:{},index:0,mode:'rutina',history:[],ended:false,confirmed:false,caseCode:null,patient:patient&&typeof patient==='object'?{dni:String(patient.dni||''),nombre:String(patient.nombre||'')}:null};
+  const s={id,lang:lang==='qu'?'qu':'es',persona:presetKey(persona),personality:null,slots:{},region:'',regionSource:'',regionCandidates:[],index:0,mode:'rutina',history:[],ended:false,confirmed:false,caseCode:null,patient:patient&&typeof patient==='object'?{dni:String(patient.dni||''),nombre:String(patient.nombre||'')}:null};
   s.personality=normalizePersonality(null,s.persona);
   applyPersonality(s,persona,personality);
   sessions.set(id,s);
   const reply=s.lang==='qu'?'Allin p’unchay. TriageVoz Rural kani. ¿Imaynanmi nanasunki?':localGreeting(s.personality);
   s.history.push({role:'assistant',text:reply});return output(s,reply,'inicio');
 }
-function output(s,reply,route){return {session:s.id,reply,route,mode:s.mode,slots:{...s.slots},index:s.index,complete:s.index===4,ended:s.ended,lang:s.lang,persona:s.persona,personality:{...s.personality}};}
+function output(s,reply,route){return {session:s.id,reply,route,mode:s.mode,slots:{...s.slots},region:s.region,regionSource:s.regionSource,regionCandidates:[...s.regionCandidates],index:s.index,complete:s.index===4,ended:s.ended,lang:s.lang,persona:s.persona,personality:{...s.personality}};}
 
 // PC4: validación conservadora y terminología clínica descriptiva, sin diagnóstico.
 function clinicalAnswer(index,original,lang){
@@ -57,14 +59,27 @@ function clinicalAnswer(index,original,lang){
 }
 function clinicalNarrative(s){const a=s.slots;return ['Motivo de consulta: '+(a.motivo||'No precisado'),'Tiempo de evolución referido: '+(a.inicio||'No precisado'),'Intensidad referida: '+(a.intensidad||'No precisada'),'Síntomas asociados: '+(a.adicionales||'No precisados')].map(v=>v.replace(/[.]+$/,'')).join('. ')+'.';}
 
-export async function replyTo({session,text,lang,persona,personality,provider='groq',consent=false}){
+function updateRegionFromText(s,text){
+ const found=detectAnatomy(text),result=resolveAnatomy({region:s.region,source:s.regionSource,text,index:s.index});
+ if(found.candidates.length){s.region=result.region;s.regionSource=result.source;s.regionCandidates=result.candidates;}
+ return result;
+}
+function regionReply(s){const rest=s.index>=4?summary(s)+(s.lang==='qu'?' ¿Allinchu?':' ¿Es correcta la información?'):(question(s,s.index)||'');return anatomyMessage('ack',s.region,s.lang)+' '+rest;}
+export async function replyTo({session,text,lang,persona,personality,provider='groq',consent=false,region,regionOnly=false}){
   let s=sessions.get(session);if(!s)return newSession(lang,persona,personality);
   if(lang==='qu'||lang==='es')s.lang=lang;
   applyPersonality(s,persona,personality);
+  if(regionOnly===true){
+    if(s.ended||s.confirmed||s.caseCode)return output(s,s.lang==='qu'?'Triajeqa tukusqañam.':'La entrevista ha terminado.','region_bloqueada');
+    if(region!==''&&!canonicalRegion(region))return output(s,s.lang==='qu'?'Allin kitita akllay.':'Selecciona una región válida.','region_invalida');
+    s.region=canonicalRegion(region);s.regionSource='manual';s.regionCandidates=[];
+    s.history.push({role:'patient',text:anatomyMessage('selected',s.region,s.lang)});
+    return end(s,regionReply(s),'region_actualizada');
+  }
   const original=String(text||'').trim().slice(0,1500);if(!original)return output(s,s.lang==='qu'?'Ama hina kaychu, yapamanta rimay.':(usted(s)?'No le escuché. Por favor, repita o escriba.':'No te escuché. Por favor, repite o escribe.'), 'intencion');
   const t=clean(original);
   s.history.push({role:'patient',text:original});
-  if(patterns.alarm.test(t)&&!/no tengo|sin dolor|niego|no presento/.test(t)){s.ended=true;s.mode='alarma';return end(s,warning[s.lang],'seguridad')}
+  if(patterns.alarm.test(t)&&!/no tengo|sin dolor|niego|no presento/.test(t)){if(!s.region&&s.index===0)updateRegionFromText(s,original);s.ended=true;s.mode='alarma';return end(s,warning[s.lang],'seguridad')}
   if(/^(reiniciar|empezar de nuevo|borrar conversacion)$/i.test(t))return newSession(s.lang,s.persona,s.personality,s.patient);
   if(s.ended)return end(s,warning[s.lang],'seguridad');
   if(patterns.explain.test(t)){s.mode='comprension';return end(s,s.lang==='qu'?'Allinmi. Aswan sut’ita tapusayki: '+questionsQu[s.index]:(usted(s)?'Le explicaré con palabras sencillas. Intensidad significa qué tan fuerte siente la molestia. ':'Te explicaré con palabras sencillas. Intensidad significa qué tan fuerte sientes la molestia. ')+(question(s,s.index)||'¿La información está correcta?'),'intent_contextual')}
@@ -74,13 +89,20 @@ export async function replyTo({session,text,lang,persona,personality,provider='g
   if(patterns.reset.test(t))s.mode='rutina';
   if(/^(resumen|resumir|que dije|mis sintomas)$/i.test(t))return end(s,summary(s),'intent_resumen');
   if(/^(hola|buenos dias|buenas tardes)$/i.test(t))return end(s,question(s,s.index)||summary(s),'intent_saludo');
+  // La corrección explícita de zona no responde la pregunta pendiente.
+  const foundRegion=detectAnatomy(original);
+  if(!s.confirmed&&s.index>0&&foundRegion.correction&&foundRegion.candidates.length){
+    const resolved=updateRegionFromText(s,original);
+    if(resolved.correction&&foundRegion.region)return end(s,regionReply(s),'region_actualizada');
+    return end(s,(s.lang==='qu'?'Ama hina kaychu, huk kitita akllay. ':'Selecciona la región principal en la silueta. ')+(s.index>=4?summary(s):(question(s,s.index)||'')),'region_aclaracion');
+  }
   if(s.index>=4){
     // PC4-CONFIRMACION-NATURAL-V2: acepta frases naturales ("sí, es correcto", "de acuerdo", "Ari, allinmi")
     // siempre que no contengan negaciones ni pedidos de corrección.
     const affirmative=/^(?:si|sip|ok|okay|vale|claro|correcto|exacto|perfecto|confirmo|confirmado|de acuerdo|asi es|esta bien|todo bien|todo esta bien|todo correcto|es correcto|esta correcto|ari|allinmi|chiqapmi|chiqap)\b/;
     const negative=/\b(?:no|mana|pero|corregir|corrige|corrijo|correccion|cambiar|cambia|incorrect[oa]|equivocad[oa]|falta|error|mal)\b/;
     if(affirmative.test(t)&&!negative.test(t)){s.confirmed=true;return end(s,s.lang==='qu'?'Willakuyqa chiqapchasqam. Hampiq runaman apachisqa.':'Información confirmada. El caso se registrará para revisión del personal de salud.','confirmacion')}
-    if(/^(no|mana|corregir)/i.test(t)){s.index=0;s.slots={};s.confirmed=false;return end(s,question(s,0),'correccion')}
+    if(/^(no|mana|corregir)/i.test(t)){s.index=0;s.slots={};s.region='';s.regionSource='';s.regionCandidates=[];s.confirmed=false;return end(s,question(s,0),'correccion')}
     return end(s,s.lang==='qu'?summary(s)+' ¿Allinchu? «Ari» utaq «Mana» niy.':'No entendí si la información es correcta. Para guardar tu caso responde «sí» o «confirmo». Si algo está mal, di «corregir». '+summary(s),'resumen');
   }
   if((patterns.complex.test(t)||(s.lang==='qu'&&/imarayku|imayna|imataq|imapaq/.test(t)))&&consent){
@@ -90,11 +112,12 @@ export async function replyTo({session,text,lang,persona,personality,provider='g
   // La entrevista estructura cuatro campos en secuencia, con confirmación final.
   const validated=clinicalAnswer(s.index,original,s.lang);
   if(validated===null){const prompts=['¿Cuál es tu molestia principal? Por ejemplo, dolor de cabeza, tos o fiebre.','¿Desde cuándo empezó? Indica un tiempo, por ejemplo hace dos días.','¿La molestia es leve, moderada o fuerte?','¿Qué otros síntomas tienes? Menciónalos uno por uno, o indica que no tienes otros.'];return end(s,s.lang==='qu'?question(s,s.index):prompts[s.index],'aclaracion');}
+  updateRegionFromText(s,original);
   s.slots[keys[s.index]]=validated;s.index++;
   if(s.index===4)return end(s,summary(s)+(s.lang==='qu'?' ¿Allinchu?':' ¿Es correcta la información?'),'intent_resumen');
   return end(s,s.lang==='qu'?questionsQu[s.index]:localTurn(s.personality,s.index),'intent_pregunta');
 }
-function summary(s){const labels=s.lang==='qu'?['Nanay','Qallariy','Sinchi kay','Huk nanaykuna']:keys;const vals=keys.map((k,i)=>`${labels[i]}: ${s.slots[k]||'—'}`).join('; ');return s.lang==='qu'?`Kaymi willakuyki: ${vals}. Hampiq qhawarinanpaqmi, manam unquy sutichaychu.`:`Resumen para revisión médica: ${clinicalNarrative(s)} No constituye un diagnóstico.`}
+function summary(s){const labels=s.lang==='qu'?['Nanay','Qallariy','Sinchi kay','Huk nanaykuna']:keys;const vals=keys.map((k,i)=>`${labels[i]}: ${s.slots[k]||'—'}`).join('; ');const zone=regionName(s.region,s.lang);const conflict=anatomyConflict(s.slots.motivo,s.region);return s.lang==='qu'?`Kaymi willakuyki: Akllasqa kiti: ${zone||'Mana willasqachu'}; ${vals}.${conflict?' Akllasqa kitiqa ñawpaq willakuymanta hukmi. Hampiq qhawarinan.':''} Hampiq qhawarinanpaqmi, manam unquy sutichaychu.`:`Resumen para revisión médica: Región anatómica seleccionada: ${zone||'No precisada'}. ${clinicalNarrative(s)}${conflict?' La región seleccionada difiere de la referida en el motivo original; verificar con el paciente.':''} No constituye un diagnóstico.`;}
 function end(s,msg,route){s.history.push({role:'assistant',text:msg});return output(s,msg,route)}
 export function forgetSession(id){sessions.delete(id)}
 export function confirmedSession(id){const s=sessions.get(id);return s?.confirmed&&s.index===4?s:null}

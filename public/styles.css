@@ -815,3 +815,36 @@ body.high #doctor #pc4DoctorSearch .pc4-search-grid :is(input,select):focus-visi
 .voice-photos{margin:16px 0;padding:14px;border:1px solid #cfe3e7;border-radius:14px;background:#f7fbfc}
 .voice-photos h3{margin:0 0 6px}
 .voice-photos .photo-widget .actions{flex-wrap:wrap}
+
+/* PC4-ANATOMIA-V42: región seleccionada, propuestas y controles de teclado. */
+#voiceBodyMap svg{max-width:220px;height:265px}
+.voice-anatomy [data-zone]:focus-visible{outline:3px solid #0b7188;outline-offset:2px}
+.voice-anatomy [data-zone][aria-disabled="true"]{cursor:not-allowed}
+.voice-region-options,.voice-region-suggestions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:9px}
+.voice-region-suggestions[hidden]{display:none}
+.voice-region-suggestions p{flex-basis:100%;margin:0}
+.voice-region-options button,.voice-region-suggestions button{padding:7px 9px;font-size:.78rem;white-space:normal}
+.voice-region-options button[aria-pressed="true"]{border:2px solid #9a5300;background:#f8bf65;color:#111}
+.voice-region-help{margin-top:9px!important}
+.vui-layout .vui-messages{height:340px}
+@media(max-width:710px){#voiceBodyMap svg{height:235px}.vui-layout .vui-messages{height:240px}}
+
+/* PC4-FOTOS-CONTRASTE-V43 */
+/* El modo normal conserva la paleta clara original. */
+body:not(.high) .voice-photos{background:#f7fbfc;color:#173444;border-color:#a6c5cd;}
+body:not(.high) :is(.voice-photos,.photo-widget) :is(h3,p,label,small){color:#173444;}
+body:not(.high) .photo-list li{background:#f3f9fa;border-color:#a6c5cd;color:#173444;}
+body:not(.high) .photo-camera{background:#0d2a33;border-color:#789aa8;}
+body:not(.high) .photo-camera button:not(.primary){background:#fff;color:#124257;}
+/* Alto contraste: también cubre el widget compartido del formulario guiado. */
+body.high :is(.voice-photos,.photo-list li,.photo-camera){background:#141414!important;color:#fff!important;border-color:#eee!important;box-shadow:none!important;}
+body.high :is(#photoSlot,.photo-widget){background:transparent!important;color:#fff!important;}
+body.high :is(.voice-photos,.photo-widget,.case-images-section) :is(h2,h3,p,label,small,.helper){color:#fff!important;}
+body.high :is(.photo-list img,.case-images a,.photo-camera video){border:1px solid #eee!important;}
+body.high .photo-camera video{background:#000!important;}
+body.high :is(.voice-photos,.photo-widget) button:not(.primary):not(:disabled){background:#252525;color:#fff;border-color:#eee;}
+body.high :is(.voice-photos,.photo-widget) button:not(.primary):not(:disabled):hover{background:#424242;}
+body.high :is(.voice-photos,.photo-widget) button.primary:not(:disabled){background:#edb34f!important;color:#111!important;border-color:#edb34f!important;}
+body.high :is(.voice-photos,.photo-widget) button:disabled{background:#292929!important;color:#bcbcbc!important;border-color:#777!important;}
+body.high :is(.voice-photos,.photo-widget,.case-images-section) :is(button,a):focus-visible{outline:3px solid #edb34f!important;outline-offset:3px;}
+/* FIN PC4-FOTOS-CONTRASTE-V43 */

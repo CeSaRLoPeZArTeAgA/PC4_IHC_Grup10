@@ -1,6 +1,14 @@
 // Glosario PC4: quechua sureño (variante de demostración).
 // SOLO textos de interfaz. Los datos de pacientes, diagnósticos y mensajes originales no se traducen.
 export const QUECHUA = {
+  // PC4-ANATOMIA-V42
+  'Quitar selección':'Akllasqa kitita qichuy',
+  'La entrevista ha terminado.':'Triajeqa tukusqañam.',
+  'Inicia la entrevista para seleccionar la zona.':'Kitita akllanaykipaq triajeta qallariy.',
+  'Espera a que termine el turno.':'Rimay tukukunankama suyay.',
+  'Tocar la silueta registra la región sin responder la pregunta actual.':'Kurpu siq’ita llamk’aspa kitita waqaychanki, kunan tapuyta mana kutichispa.',
+  'Zonas mencionadas. Si corresponde, selecciona la región principal:':'Willasqa kitikuna. Hatun nanaypa kitinta akllay:',
+  'Selecciona una región válida.':'Allin kitita akllay.',
   // PC4-FOTOS-I18N-V1
   "Fotos de la molestia (opcional)":"Nanasusqaykipa fotokuna (munaspayki)",
   "📷 Fotos de la molestia (opcional)":"📷 Nanasusqaykipa fotokuna (munaspayki)",
